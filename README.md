@@ -21,6 +21,12 @@ Meals are saved in a daily log in your browser, sorted into breakfast, lunch, di
 
 If `ANTHROPIC_API_KEY` isn't set, every scan returns one of three sample meals from `lib/demo.ts`, marked with a "Demo result" banner. This lets you click through the whole flow before you have a key. Set `DEMO_MODE=1` in `.env.local` to force demo mode even when a key is set, for example during a presentation with bad Wi-Fi.
 
+## Your own trained model
+
+The scan screen has a **Claude AI / My model** switch. **My model** runs a food classifier you train yourself on free Kaggle datasets (UEC-Food256 plus your own photos). It runs in the browser, so it works without an API key or internet. It recognizes one dish per photo and takes nutrition from `lib/local/nutrition.ts`.
+
+Training steps, the notebook and report tips are in **[ml/README.md](ml/README.md)**.
+
 ## Using a phone camera
 
 Browsers only allow camera access over HTTPS (or on `localhost`). To test on a phone:
@@ -41,6 +47,9 @@ If the camera isn't available, use **Upload photo**, which on phones also opens 
 | Prompt (Taiwanese-food expertise + coaching rules) | `lib/prompt.ts` |
 | Structured output schema (zod) | `lib/schema.ts` |
 | Daily log in `localStorage` | `lib/storage.ts` |
+| Training notebook for your own model (Kaggle) | `ml/train_food_classifier.ipynb`, `ml/README.md` |
+| Runs your model in the browser (onnxruntime-web) | `lib/local/classifier.ts` |
+| Nutrition per dish + rule-based coach for your model | `lib/local/nutrition.ts`, `lib/local/coach.ts` |
 
 Photos are resized to 1024px in the browser before upload. The server sends them to `claude-opus-5-5` with a zod schema, so the response is always valid JSON with dishes, macros, a verdict and suggestions.
 
