@@ -1,9 +1,9 @@
-import type { Analysis, Dish, Macros, Suggestion } from "../schema";
+import type { Analysis, Dish, GoalPreset, Macros, Suggestion } from "../schema";
 import { foodInfo, type FoodTag } from "./nutrition";
 
 export type Prediction = { key: string; prob: number };
 
-type Budget = { goal: Macros; eatenToday: Macros };
+type Budget = { goal: Macros; eatenToday: Macros; preset?: GoalPreset };
 
 const has = (tags: FoodTag[], t: FoodTag) => tags.includes(t);
 
@@ -33,7 +33,7 @@ export function buildLocalAnalysis(top: Prediction, budget: Budget): Analysis {
     meal_name: info.local_name ? `${info.name} (${info.local_name})` : info.name,
     dishes: [dish],
     verdict: verdict(dish, remaining),
-    suggestions: suggestions(top.key, dish, remaining),
+    suggestions: suggestions(top.key, dish, remaining, budget.preset),
   };
 }
 
@@ -56,7 +56,7 @@ function verdict(d: Dish, remaining: Macros): string {
   return `${first}. Fits today's budget with ${Math.round(remaining.kcal - d.kcal)} kcal to spare.`;
 }
 
-function suggestions(key: string, d: Dish, remaining: Macros): Suggestion[] {
+function suggestions(key: string, d: Dish, remaining: Macros, preset?: GoalPreset): Suggestion[] {
   const { tags } = foodInfo(key);
   const overBudget = d.kcal > remaining.kcal;
   // Same "low on protein" test as the verdict, plus room left in today's protein goal.
@@ -123,7 +123,7 @@ function suggestions(key: string, d: Dish, remaining: Macros): Suggestion[] {
     });
   }
 
-  // Over budget: cuts first. Otherwise lead with what's missing.
-  const ordered = overBudget ? [...cuts, ...adds] : [...adds, ...cuts];
+  // Over budget or losing weight: cuts first. Otherwise lead with what's missing.
+  const ordered = overBudget || preset === "lose" ? [...cuts, ...adds] : [...adds, ...cuts];
   return ordered.slice(0, 2);
 }

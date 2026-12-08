@@ -97,6 +97,7 @@ export type AnalyzeRequest = {
   eatenToday: Macros;
   goal: Macros;
   mealsToday: string[];
+  goalType?: GoalPreset; // missing from older clients
 };
 
 /** A user's correction to one dish the model found. */

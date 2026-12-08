@@ -14,6 +14,7 @@ import {
   deleteMeal,
   getGoal,
   getMeals,
+  getProfile,
   hasOnboarded,
   parseDay,
   todayKey,
@@ -100,6 +101,15 @@ function Daily() {
         <span aria-hidden className="text-2xl font-normal leading-none">+</span>
         {isToday ? "Add a meal" : `Add a meal for ${shortDay}`}
       </Link>
+
+      {isToday && !getProfile() && (
+        <Link href="/profile" className="block rounded-3xl bg-card p-4 transition-transform active:scale-[0.98]">
+          <span className="block font-semibold">Personalize your targets</span>
+          <span className="mt-0.5 block text-sm text-muted">
+            Answer 6 quick questions to get kcal and macros made for you.
+          </span>
+        </Link>
+      )}
 
       <section>
         <h2 className="mb-3 pt-1 text-lg font-semibold">{isToday ? "Today's meals" : `Meals on ${shortDay}`}</h2>

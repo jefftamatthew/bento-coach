@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ProfileResult } from "@/components/ProfileResult";
 import { RulerPicker } from "@/components/RulerPicker";
+import { ACTIVITY_LABEL, GOAL_LABEL, SEX_LABEL } from "@/lib/profileLabels";
 import type { Profile } from "@/lib/schema";
 import { getProfile, setProfile } from "@/lib/storage";
 import { useHydrated } from "@/lib/useHydrated";
@@ -25,9 +26,9 @@ const STEPS: Step[] = [
     question: "What's your goal?",
     why: "We'll set your daily calories around it.",
     options: [
-      { value: "lose", title: "Lose weight", detail: "About 0.5 kg a week" },
-      { value: "maintain", title: "Maintain", detail: "Stay where you are" },
-      { value: "muscle", title: "Bulk up", detail: "Slow, steady muscle gain" },
+      { value: "lose", title: GOAL_LABEL.lose, detail: "About 0.5 kg a week" },
+      { value: "maintain", title: GOAL_LABEL.maintain, detail: "Stay where you are" },
+      { value: "muscle", title: GOAL_LABEL.muscle, detail: "Slow, steady muscle gain" },
     ],
   },
   {
@@ -37,8 +38,8 @@ const STEPS: Step[] = [
     question: "What's your sex?",
     why: "Only used in the calorie formula.",
     options: [
-      { value: "female", title: "Female" },
-      { value: "male", title: "Male" },
+      { value: "female", title: SEX_LABEL.female },
+      { value: "male", title: SEX_LABEL.male },
     ],
   },
   {
@@ -84,10 +85,10 @@ const STEPS: Step[] = [
     question: "How active are you?",
     why: "Pick your typical week.",
     options: [
-      { value: "sedentary", title: "Mostly sitting", detail: "Classes, desk work, little walking" },
-      { value: "light", title: "Lightly active", detail: "Walking around campus, light exercise 1–3 days a week" },
-      { value: "moderate", title: "Moderately active", detail: "Exercise 3–5 days a week" },
-      { value: "active", title: "Very active", detail: "Hard exercise or sports 6–7 days a week" },
+      { value: "sedentary", title: ACTIVITY_LABEL.sedentary, detail: "Classes, desk work, little walking" },
+      { value: "light", title: ACTIVITY_LABEL.light, detail: "Walking around campus, light exercise 1–3 days a week" },
+      { value: "moderate", title: ACTIVITY_LABEL.moderate, detail: "Exercise 3–5 days a week" },
+      { value: "active", title: ACTIVITY_LABEL.active, detail: "Hard exercise or sports 6–7 days a week" },
     ],
   },
 ];
@@ -135,7 +136,10 @@ function Stepper({ edit }: { edit: boolean }) {
 
   const back = () => {
     if (index > 0) setIndex(index - 1);
-    else if (edit) router.back();
+    else if (edit) {
+      if (window.history.length > 1) router.back();
+      else router.replace("/settings");
+    }
     else leave("/welcome");
   };
 

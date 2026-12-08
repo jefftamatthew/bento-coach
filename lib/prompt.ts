@@ -1,4 +1,4 @@
-import type { AnalyzeRequest } from "./schema";
+import type { AnalyzeRequest, GoalPreset } from "./schema";
 
 export const SYSTEM_PROMPT = `You are Bento Coach, a nutritionist who knows food in Taiwan extremely well: 便當 (bento boxes), 自助餐 (buffet trays where you pick dishes), night-market snacks, breakfast shops (蛋餅, 飯糰, 蘿蔔糕), noodle and rice stalls, convenience-store food (7-Eleven, FamilyMart) and drinks like bubble tea.
 
@@ -13,6 +13,12 @@ Use English for names, actions and the verdict. Put the Traditional Chinese name
 
 If the photo does not show food or drink, set is_food to false, leave dishes and suggestions empty, and use the verdict to say what you see.`;
 
+const GOAL_LINE: Record<GoalPreset, string> = {
+  lose: "Goal: lose weight (calorie deficit).",
+  maintain: "Goal: maintain weight.",
+  muscle: "Goal: bulk up (small calorie surplus, prioritize protein).",
+};
+
 export function buildUserText(req: AnalyzeRequest): string {
   const r = (n: number) => Math.round(n);
   const remaining = {
@@ -22,9 +28,10 @@ export function buildUserText(req: AnalyzeRequest): string {
     fat_g: req.goal.fat_g - req.eatenToday.fat_g,
   };
   const meals = req.mealsToday.length ? req.mealsToday.join(", ") : "nothing yet";
+  const goalLine = req.goalType ? `${GOAL_LINE[req.goalType]}\n` : "";
   return `Analyze this meal and coach me.
 
-Daily goal: ${r(req.goal.kcal)} kcal, ${r(req.goal.protein_g)}g protein, ${r(req.goal.carbs_g)}g carbs, ${r(req.goal.fat_g)}g fat.
+${goalLine}Daily goal: ${r(req.goal.kcal)} kcal, ${r(req.goal.protein_g)}g protein, ${r(req.goal.carbs_g)}g carbs, ${r(req.goal.fat_g)}g fat.
 Already eaten today (${meals}): ${r(req.eatenToday.kcal)} kcal, ${r(req.eatenToday.protein_g)}g protein, ${r(req.eatenToday.carbs_g)}g carbs, ${r(req.eatenToday.fat_g)}g fat.
 Remaining before this meal: ${r(remaining.kcal)} kcal, ${r(remaining.protein_g)}g protein, ${r(remaining.carbs_g)}g carbs, ${r(remaining.fat_g)}g fat.`;
 }

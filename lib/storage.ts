@@ -1,4 +1,4 @@
-import type { Goal, GoalPreset, Meal, Profile } from "./schema";
+import type { Goal, Meal, Profile } from "./schema";
 import { computeTargets } from "./targets";
 
 const MEALS_KEY = "bento-coach:meals";
@@ -19,12 +19,6 @@ export function setEngine(engine: Engine) {
 
 /** Daily targets used until the user saves a profile. */
 export const DEFAULT_GOAL: Goal = { preset: "maintain", kcal: 2100, protein_g: 90, carbs_g: 260, fat_g: 70 };
-
-export const GOAL_PRESETS: Record<GoalPreset, Goal & { label: string }> = {
-  lose: { preset: "lose", label: "Lose weight", kcal: 1700, protein_g: 110, carbs_g: 180, fat_g: 55 },
-  maintain: { ...DEFAULT_GOAL, label: "Maintain" },
-  muscle: { preset: "muscle", label: "Build muscle", kcal: 2500, protein_g: 150, carbs_g: 300, fat_g: 75 },
-};
 
 function read<T>(key: string, fallback: T): T {
   try {
