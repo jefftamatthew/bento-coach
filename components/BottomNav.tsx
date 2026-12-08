@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 /** Dark bar pinned to the bottom: Today, Scan (raised orange button), Goals. */
 export function BottomNav() {
   const pathname = usePathname();
-  if (pathname === "/scan" || pathname === "/welcome") return null;
+  if (pathname === "/scan" || pathname === "/welcome" || pathname === "/profile") return null;
 
   return (
     <nav

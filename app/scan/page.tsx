@@ -88,6 +88,7 @@ function todaysBudget() {
     meals,
     eatenToday: sumDishes(meals.map((m) => m.totals)),
     goal: { kcal: goal.kcal, protein_g: goal.protein_g, carbs_g: goal.carbs_g, fat_g: goal.fat_g },
+    preset: goal.preset,
   };
 }
 
@@ -141,11 +142,12 @@ export default function ScanPage() {
   async function analyze(shot: Shot, use: Engine = engine) {
     if (use === "local") return analyzeLocally(shot);
     setState({ step: "analyzing", shot, engine: "claude" });
-    const { meals, eatenToday, goal } = todaysBudget();
+    const { meals, eatenToday, goal, preset } = todaysBudget();
     const body: AnalyzeRequest = {
       image: shot.base64,
       eatenToday,
       goal,
+      goalType: preset,
       mealsToday: meals.map((m) => m.name),
     };
     try {

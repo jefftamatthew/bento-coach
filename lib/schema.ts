@@ -42,6 +42,17 @@ export type Analysis = z.infer<typeof AnalysisSchema>;
 export type Goal = Macros & { preset: GoalPreset };
 export type GoalPreset = "lose" | "maintain" | "muscle";
 
+export type Sex = "female" | "male";
+export type Activity = "sedentary" | "light" | "moderate" | "active";
+export type Profile = {
+  goal: GoalPreset;
+  sex: Sex;
+  age: number;
+  height_cm: number;
+  weight_kg: number;
+  activity: Activity;
+};
+
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
 
 export const MEAL_TYPES: { id: MealType; label: string }[] = [
@@ -86,6 +97,7 @@ export type AnalyzeRequest = {
   eatenToday: Macros;
   goal: Macros;
   mealsToday: string[];
+  goalType?: GoalPreset; // missing from older clients
 };
 
 /** A user's correction to one dish the model found. */

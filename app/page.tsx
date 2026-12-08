@@ -8,12 +8,13 @@ import { CalorieArc } from "@/components/CalorieArc";
 import { MealCard } from "@/components/MealCard";
 import { MEAL_TYPES, MEAL_TYPE_LABEL, mealTypeOf, sumDishes, type MealType } from "@/lib/schema";
 import {
-  GOAL_PRESETS,
+  DEFAULT_GOAL,
   dayToDate,
   daysWithMeals,
   deleteMeal,
   getGoal,
   getMeals,
+  getProfile,
   hasOnboarded,
   parseDay,
   todayKey,
@@ -37,7 +38,7 @@ function Shell() {
     <div className="space-y-5">
       <Header title="Today" />
       <div className="h-[4.75rem]" />
-      <CalorieArc eaten={{ kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }} goal={GOAL_PRESETS.maintain} dateLabel=" " loading />
+      <CalorieArc eaten={{ kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }} goal={DEFAULT_GOAL} dateLabel=" " loading />
     </div>
   );
 }
@@ -100,6 +101,15 @@ function Daily() {
         <span aria-hidden className="text-2xl font-normal leading-none">+</span>
         {isToday ? "Add a meal" : `Add a meal for ${shortDay}`}
       </Link>
+
+      {isToday && !getProfile() && (
+        <Link href="/profile" className="block rounded-3xl bg-card p-4 transition-transform active:scale-[0.98]">
+          <span className="block font-semibold">Personalize your targets</span>
+          <span className="mt-0.5 block text-sm text-muted">
+            Answer 6 quick questions to get kcal and macros made for you.
+          </span>
+        </Link>
+      )}
 
       <section>
         <h2 className="mb-3 pt-1 text-lg font-semibold">{isToday ? "Today's meals" : `Meals on ${shortDay}`}</h2>
