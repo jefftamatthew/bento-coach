@@ -41,14 +41,22 @@ UEC-Food256 doesn't have bubble tea or a full 雞腿便當, and your own photos 
 
 ## 3. Train
 
-Press **Run all**. Training takes about 20–40 minutes on a T4. Each epoch prints the validation accuracy, and section 6 prints the final **test accuracy** plus accuracy per dish.
+Press **Run all**. Training takes about 15–25 minutes on a T4. Each epoch prints the validation accuracy, and section 6 prints the final **test accuracy** plus accuracy per dish.
+
+What the notebook does to work on real photos, not just neat dataset crops:
+
+- **An "other" class.** A few photos of every UEC-Food256 dish that isn't in the list go into one extra class. The model can then answer "not one of my dishes" instead of forcing a wrong guess. Section 6 prints how often it does that correctly.
+- **Wider crops while training.** Training photos sometimes keep the plate, table and nearby food around the dish, like a real phone photo.
+- **EfficientNet-B2 at 260px**, a slightly bigger model than B0. Set `MODEL_NAME = "efficientnet_b0"` for a smaller file and faster training.
+
+In the app, when the model says "other" or is under 50% sure, the scan screen says it doesn't recognize the dish and offers **Ask Claude AI** or a list of its guesses.
 
 When it's done, open the **Output** panel (right side, `/kaggle/working`) and download **`bento_model.zip`**.
 
 ## 4. Put the model in the app
 
 1. Unzip it. You get:
-   - `food-classifier.onnx`: the model (~20 MB for EfficientNet-B0)
+   - `food-classifier.onnx`: the model (~35 MB for EfficientNet-B2, ~16 MB for B0)
    - `labels.json`: class names, preprocessing settings and test results
    - `confusion_matrix.png`, `training_curve.png`: charts for your report
 2. Copy **`food-classifier.onnx`** and **`labels.json`** into **`public/models/`** in this project (create the folder if needed).
@@ -72,6 +80,7 @@ Useful things to include:
 - **Method:** transfer learning from an ImageNet-pretrained EfficientNet-B0, bounding-box crops, augmentation, class-weighted loss
 - **Results:** test accuracy and top-3 accuracy, the confusion matrix, which dishes get mixed up and why
 - **Comparison:** run the same 20–30 test photos through both **Claude AI** and **My model** in the app and compare them: correct dish? calories close? speed? cost?
+- **Before/after:** the first model (B0, no "other" class) vs. this one on the same real photos
 - **Limits:** one dish per photo, fixed portion sizes, only the dishes it was trained on
 
 ## Datasets

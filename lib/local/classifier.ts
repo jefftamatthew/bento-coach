@@ -11,6 +11,8 @@ export type ModelMeta = {
   mean: number[];
   std: number[];
   labels: string[];
+  /** Label meaning "not one of the trained dishes" (models trained with the "other" class). */
+  other_label?: string;
   test_accuracy?: number;
   test_top3_accuracy?: number;
 };
@@ -90,7 +92,7 @@ function toTensorData(img: HTMLImageElement, meta: ModelMeta): Float32Array {
 }
 
 /** Top-k predictions for a photo, most likely first. */
-export async function classify(photoUrl: string, k = 4): Promise<{ predictions: Prediction[]; meta: ModelMeta }> {
+export async function classify(photoUrl: string, k = 5): Promise<{ predictions: Prediction[]; meta: ModelMeta }> {
   const [{ session, meta, ort }, img] = await Promise.all([load(), loadImage(photoUrl)]);
   const size = meta.input_size;
   const input = new ort.Tensor("float32", toTensorData(img, meta), [1, 3, size, size]);

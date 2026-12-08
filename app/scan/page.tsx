@@ -48,9 +48,14 @@ function targetDay(): string {
   return parseDay(new URLSearchParams(window.location.search).get("day")) ?? todayKey();
 }
 
+/** Below this, My model's answer is treated as "not sure" and the user picks or asks Claude. */
+const SURE_ENOUGH = 0.5;
+
 type State =
   | { step: "capture" }
-  | { step: "analyzing"; shot: Shot }
+  | { step: "analyzing"; shot: Shot; engine: Engine }
+  // My model said "other" or wasn't sure enough. `guesses` excludes "other".
+  | { step: "unsure"; shot: Shot; guesses: Prediction[]; isOther: boolean; testAccuracy?: number }
   // `edits` runs parallel to `analysis.dishes`: the model's estimate stays untouched so scaling never compounds.
   | {
       step: "result";
@@ -62,6 +67,19 @@ type State =
       local?: LocalInfo;
     }
   | { step: "error"; shot: Shot; error: string };
+
+/** Result screen for one of My model's guesses (its top one, or one the user picked). */
+function localResult(shot: Shot, guesses: Prediction[], shown: Prediction, testAccuracy?: number): State {
+  const analysis = buildLocalAnalysis(shown, todaysBudget());
+  return {
+    step: "result",
+    shot,
+    analysis,
+    edits: analysis.dishes.map((d) => ({ name: d.name, scale: 1 })),
+    mealType: guessMealType(new Date()),
+    local: { predictions: guesses, shownKey: shown.key, testAccuracy },
+  };
+}
 
 function todaysBudget() {
   const meals = getMeals(targetDay());
@@ -86,20 +104,25 @@ export default function ScanPage() {
   }
 
   async function analyzeLocally(shot: Shot) {
-    setState({ step: "analyzing", shot });
+    setState({ step: "analyzing", shot, engine: "local" });
     try {
       const { classify, ModelMissingError } = await import("@/lib/local/classifier");
       try {
         const { predictions, meta } = await classify(shot.dataUrl);
-        const analysis = buildLocalAnalysis(predictions[0], todaysBudget());
-        setState({
-          step: "result",
-          shot,
-          analysis,
-          edits: analysis.dishes.map((d) => ({ name: d.name, scale: 1 })),
-          mealType: guessMealType(new Date()),
-          local: { predictions, shownKey: predictions[0].key, testAccuracy: meta.test_accuracy },
-        });
+        const otherKey = meta.other_label ?? "other";
+        const guesses = predictions.filter((p) => p.key !== otherKey);
+        const top = predictions[0];
+        if (top.key === otherKey || top.prob < SURE_ENOUGH) {
+          setState({
+            step: "unsure",
+            shot,
+            guesses,
+            isOther: top.key === otherKey,
+            testAccuracy: meta.test_accuracy,
+          });
+          return;
+        }
+        setState(localResult(shot, guesses, top, meta.test_accuracy));
       } catch (err) {
         if (err instanceof ModelMissingError) {
           throw new Error(
@@ -114,9 +137,10 @@ export default function ScanPage() {
     }
   }
 
-  async function analyze(shot: Shot) {
-    if (engine === "local") return analyzeLocally(shot);
-    setState({ step: "analyzing", shot });
+  /** `use` overrides the picked engine, e.g. "Ask Claude AI" after My model wasn't sure. */
+  async function analyze(shot: Shot, use: Engine = engine) {
+    if (use === "local") return analyzeLocally(shot);
+    setState({ step: "analyzing", shot, engine: "claude" });
     const { meals, eatenToday, goal } = todaysBudget();
     const body: AnalyzeRequest = {
       image: shot.base64,
@@ -200,7 +224,7 @@ export default function ScanPage() {
       {state.step === "analyzing" && (
         <div className="rounded-3xl border border-line bg-card p-6 text-center">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-line border-t-accent" />
-          {engine === "local" ? (
+          {state.engine === "local" ? (
             <>
               <p className="mt-3 font-semibold">Recognizing the dish…</p>
               <p className="text-sm text-muted">Your model is running on this device</p>
@@ -234,6 +258,15 @@ export default function ScanPage() {
             </button>
           </div>
         </div>
+      )}
+
+      {state.step === "unsure" && (
+        <Unsure
+          state={state}
+          onAskClaude={() => analyze(state.shot, "claude")}
+          onPick={(p) => setState(localResult(state.shot, state.guesses, p, state.testAccuracy))}
+          onRetake={() => setState({ step: "capture" })}
+        />
       )}
 
       {state.step === "result" && <Result state={state} setState={setState} onSave={save} />}
@@ -278,6 +311,71 @@ function EnginePicker({ engine, onChange }: { engine: Engine; onChange: (e: Engi
   );
 }
 
+/** My model said "other" or wasn't sure: offer Claude AI, or let the user pick one of its guesses. */
+function Unsure({
+  state,
+  onAskClaude,
+  onPick,
+  onRetake,
+}: {
+  state: Extract<State, { step: "unsure" }>;
+  onAskClaude: () => void;
+  onPick: (p: Prediction) => void;
+  onRetake: () => void;
+}) {
+  const guesses = state.guesses.filter((p) => p.prob >= 0.03).slice(0, 3);
+  return (
+    <div className="space-y-4 rounded-3xl bg-warn-soft p-5">
+      <div>
+        <p className="font-semibold text-warn-ink">
+          {state.isOther ? "My model doesn't know this dish" : "My model isn't sure what this is"}
+        </p>
+        <p className="mt-1 text-sm text-muted">
+          It only knows the Taiwanese dishes it was trained on, one dish per photo. Claude AI can read any meal.
+        </p>
+      </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={onAskClaude}
+          className="btn-primary min-h-11 rounded-full px-4 py-2 text-sm font-semibold"
+        >
+          Ask Claude AI
+        </button>
+        <button
+          type="button"
+          onClick={onRetake}
+          className="btn-secondary min-h-11 rounded-full px-4 py-2 text-sm font-semibold"
+        >
+          Retake
+        </button>
+      </div>
+      {guesses.length > 0 && (
+        <div>
+          <p className="mb-2 text-xs text-muted">Or pick the dish if it&apos;s one of these:</p>
+          <div className="flex flex-wrap gap-2">
+            {guesses.map((p) => {
+              const info = foodInfo(p.key);
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => onPick(p)}
+                  className="btn-secondary min-h-11 rounded-full px-3 text-sm"
+                >
+                  {info.name}
+                  {info.local_name && <span className="ml-1 text-muted">{info.local_name}</span>}
+                  <span className="ml-1 text-xs text-muted tabular-nums">{Math.round(p.prob * 100)}%</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Says where the result came from and lets the user pick the model's 2nd/3rd guess instead. */
 function LocalModelNote({
   state,
@@ -287,7 +385,7 @@ function LocalModelNote({
   setState: (s: State) => void;
 }) {
   const local = state.local!;
-  const [top, ...rest] = local.predictions;
+  const top = local.predictions[0];
   const shown = local.predictions.find((p) => p.key === local.shownKey) ?? top;
   const userPicked = shown.key !== top.key;
   const alternatives = local.predictions.filter((p) => p.key !== local.shownKey && p.prob >= 0.03).slice(0, 3);
@@ -311,9 +409,6 @@ function LocalModelNote({
           {local.testAccuracy !== undefined && ` · ${Math.round(local.testAccuracy * 100)}% test accuracy`}
         </span>
       </p>
-      {!userPicked && top.prob < 0.4 && rest.length > 0 && (
-        <p className="text-warn-ink">Not very sure. It may not be one of the dishes the model was trained on.</p>
-      )}
       {alternatives.length > 0 && (
         <div>
           <p className="mb-2 text-xs text-muted">Not right? It might be:</p>
