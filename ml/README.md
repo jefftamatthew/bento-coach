@@ -53,6 +53,35 @@ In the app, when the model says "other" or is under 50% sure, the scan screen sa
 
 When it's done, open the **Output** panel (right side, `/kaggle/working`) and download **`bento_model.zip`**.
 
+### Or run the Python scripts
+
+The same training is also split into plain Python files, one step each:
+
+| File | What it does |
+|---|---|
+| `config.py` | The dish list (`CLASSES`) and settings |
+| `data.py` | Finds UEC-Food256 and your photos, crops to the boxes, splits 80/10/10 |
+| `model.py` | Image transforms, the dataset, the pretrained model |
+| `train.py` | Training loop and accuracy |
+| `report.py` | Test results, confusion matrix and training curve |
+| `export_onnx.py` | `food-classifier.onnx`, `labels.json` and `bento_model.zip` |
+| `train_food_classifier.py` | Runs all of the above in order |
+
+On Kaggle, upload this `ml/` folder as a dataset, add it as an input, and in a notebook cell run:
+
+```
+!cd /kaggle/input/<your-dataset-name> && python train_food_classifier.py
+```
+
+On a computer with an NVIDIA GPU:
+
+```
+pip install -r ml/requirements.txt
+python ml/train_food_classifier.py --data-root path/to/datasets --out-dir ml/out
+```
+
+`--model efficientnet_b0` and `--epochs` change the model and the training length. The scripts give the same data split as the notebook. If you change `CLASSES`, change it in both places.
+
 ## 4. Put the model in the app
 
 1. Unzip it. You get:
