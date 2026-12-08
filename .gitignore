@@ -46,3 +46,7 @@ next-env.d.ts
 
 # copied from node_modules by scripts/copy-ort.mjs
 /public/ort/
+
+# python training
+__pycache__/
+ml/out/
