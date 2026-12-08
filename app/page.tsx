@@ -2,21 +2,20 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { DateStrip } from "@/components/DateStrip";
-import { MacroRing } from "@/components/MacroRing";
+import { CalorieArc } from "@/components/CalorieArc";
 import { MealCard } from "@/components/MealCard";
-import { MEAL_TYPES, MEAL_TYPE_LABEL, mealTypeOf, sumDishes, type GoalPreset, type MealType } from "@/lib/schema";
+import { MEAL_TYPES, MEAL_TYPE_LABEL, mealTypeOf, sumDishes, type MealType } from "@/lib/schema";
 import {
   GOAL_PRESETS,
-  clearDay,
   dayToDate,
   daysWithMeals,
   deleteMeal,
   getGoal,
   getMeals,
+  hasOnboarded,
   parseDay,
-  setGoal,
   todayKey,
   updateMeal,
 } from "@/lib/storage";
@@ -35,10 +34,10 @@ export default function HomePage() {
 /** Same layout as the loaded page, with "–" for numbers, so nothing jumps on load. */
 function Shell() {
   return (
-    <div className="space-y-6">
-      <Header goalLabel="Goal" />
-      <div className="h-[8rem]" />
-      <MacroRing eaten={{ kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }} goal={GOAL_PRESETS.maintain} loading />
+    <div className="space-y-5">
+      <Header title="Today" />
+      <div className="h-[4.75rem]" />
+      <CalorieArc eaten={{ kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }} goal={GOAL_PRESETS.maintain} dateLabel=" " loading />
     </div>
   );
 }
@@ -49,10 +48,14 @@ function Daily() {
   const pathname = usePathname();
   const params = useSearchParams();
   const [, setVersion] = useState(0);
-  const [showSettings, setShowSettings] = useState(false);
   const refresh = () => setVersion((v) => v + 1);
+  const firstVisit = hydrated && !hasOnboarded();
 
-  if (!hydrated) return <Shell />;
+  useEffect(() => {
+    if (firstVisit) router.replace("/welcome");
+  }, [firstVisit, router]);
+
+  if (!hydrated || firstVisit) return <Shell />;
 
   const today = todayKey();
   const day = parseDay(params.get("day")) ?? today;
@@ -77,86 +80,32 @@ function Daily() {
   for (const m of meals) counts[mealTypeOf(m)]++;
   const shown = filter === "all" ? meals : meals.filter((m) => mealTypeOf(m) === filter);
 
-  const dayLabel = dayToDate(day).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const dayLabel = dayToDate(day).toLocaleDateString("en-US", { day: "numeric", month: "short" });
   const shortDay = dayToDate(day).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
   return (
-    <div className="space-y-6">
-      <Header
-        goalLabel={`Goal: ${GOAL_PRESETS[goal.preset]?.label ?? "Custom"}`}
-        settingsOpen={showSettings}
-        onToggleSettings={() => setShowSettings((s) => !s)}
-      />
+    <div className="space-y-5">
+      <Header title={isToday ? "Today" : shortDay}>
+        <CalendarPicker day={day} onPick={(d) => navigate({ day: d })} />
+      </Header>
 
-      {showSettings && (
-        <section className="space-y-3 rounded-3xl border border-line bg-card p-4">
-          <p className="text-sm font-semibold">Daily goal</p>
-          <div className="grid grid-cols-3 gap-2">
-            {(Object.keys(GOAL_PRESETS) as GoalPreset[]).map((p) => {
-              const preset = GOAL_PRESETS[p];
-              const active = goal.preset === p;
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => {
-                    const { label: _label, ...g } = preset;
-                    void _label;
-                    setGoal(g);
-                    refresh();
-                  }}
-                  aria-pressed={active}
-                  className={`rounded-2xl border p-3 text-left text-sm transition-transform active:scale-[0.98] ${
-                    active ? "border-accent bg-accent-soft" : "border-line hover:border-accent"
-                  }`}
-                >
-                  <span className="block font-semibold">{preset.label}</span>
-                  <span className="block text-xs text-muted tabular-nums">
-                    {preset.kcal} kcal · {preset.protein_g}g P
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {meals.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                if (confirm(`Clear all meals on ${isToday ? "today" : shortDay}?`)) {
-                  clearDay(day);
-                  refresh();
-                }
-              }}
-              className="min-h-11 text-sm font-medium text-warn-ink hover:underline"
-            >
-              {isToday ? "Reset today" : `Clear ${shortDay}`}
-            </button>
-          )}
-        </section>
-      )}
+      <DateStrip selected={day} logged={daysWithMeals()} onSelect={(d) => navigate({ day: d })} />
 
-      <section className="space-y-2">
-        <div className="flex items-center justify-between gap-3">
-          <p className="font-semibold">{isToday ? `Today · ${dayLabel}` : dayLabel}</p>
-          <CalendarPicker day={day} onPick={(d) => navigate({ day: d })} />
-        </div>
-        <DateStrip selected={day} logged={daysWithMeals()} onSelect={(d) => navigate({ day: d })} />
-      </section>
-
-      <MacroRing eaten={eaten} goal={goal} />
+      <CalorieArc eaten={eaten} goal={goal} dateLabel={dayLabel} />
 
       <Link
         href={isToday ? "/scan" : `/scan?day=${day}`}
-        className="btn-primary flex items-center justify-center rounded-full py-4 text-lg font-semibold shadow-md"
+        className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-tile-empty font-semibold transition-transform hover:bg-line active:scale-[0.98]"
       >
-        {isToday ? "Scan a meal" : `Scan a meal for ${shortDay}`}
+        <span aria-hidden className="text-2xl font-normal leading-none">+</span>
+        {isToday ? "Add a meal" : `Add a meal for ${shortDay}`}
       </Link>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">{isToday ? "Today's meals" : `Meals on ${shortDay}`}</h2>
+        <h2 className="mb-3 pt-1 text-lg font-semibold">{isToday ? "Today's meals" : `Meals on ${shortDay}`}</h2>
 
         <div
-          className="mb-3 flex gap-1 overflow-x-auto rounded-full border border-line bg-card p-1 [scrollbar-width:none]"
+          className="mb-3 flex gap-1 overflow-x-auto rounded-full bg-card p-1 [scrollbar-width:none]"
           role="group"
           aria-label="Filter by meal"
         >
@@ -172,7 +121,7 @@ function Daily() {
                 aria-pressed={active}
                 aria-label={`${name}, ${count} logged`}
                 className={`relative flex min-h-11 flex-auto items-center justify-center whitespace-nowrap rounded-full px-2 text-sm font-medium transition-colors ${
-                  active ? "bg-accent text-on-accent" : count > 0 ? "text-ink hover:bg-accent-soft" : "text-muted hover:text-ink"
+                  active ? "bg-nav text-on-nav" : count > 0 ? "text-ink hover:bg-accent-soft" : "text-muted hover:text-ink"
                 }`}
               >
                 {name}
@@ -182,7 +131,7 @@ function Daily() {
         </div>
 
         {shown.length === 0 ? (
-          <p className="rounded-3xl border border-dashed border-line p-6 text-center text-sm text-muted">
+          <p className="rounded-[2rem] border-2 border-dashed border-tile-empty p-6 text-center text-sm text-muted">
             {meals.length === 0
               ? isToday
                 ? "Nothing logged yet. Snap your breakfast, a 便當, or that bubble tea."
@@ -214,27 +163,12 @@ function Daily() {
   );
 }
 
-function Header({
-  goalLabel,
-  settingsOpen = false,
-  onToggleSettings,
-}: {
-  goalLabel: string;
-  settingsOpen?: boolean;
-  onToggleSettings?: () => void;
-}) {
+function Header({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <header className="flex items-center justify-between gap-3">
-      <h1 className="text-3xl font-bold tracking-tight">Bento Coach</h1>
-      <button
-        type="button"
-        onClick={onToggleSettings}
-        disabled={!onToggleSettings}
-        className="btn-secondary min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-medium"
-        aria-expanded={settingsOpen}
-      >
-        {goalLabel}
-      </button>
+    <header className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
+      {children ?? <span />}
+      <h1 className="text-center text-lg font-semibold">{title}</h1>
+      <span />
     </header>
   );
 }
@@ -256,7 +190,7 @@ function CalendarPicker({ day, onPick }: { day: string; onPick: (day: string) =>
           }
         }}
         aria-label="Pick a date from the calendar"
-        className="btn-secondary flex h-11 w-11 items-center justify-center rounded-full"
+        className="btn-secondary flex h-11 w-11 items-center justify-center rounded-2xl border-transparent"
       >
         <CalendarIcon />
       </button>

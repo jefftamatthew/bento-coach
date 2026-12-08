@@ -62,7 +62,7 @@ export function MealMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Options for ${mealName}`}
-        className="btn-secondary flex h-11 w-11 items-center justify-center rounded-full text-lg leading-none"
+        className="btn-secondary flex h-11 w-11 items-center justify-center rounded-full border-transparent text-lg leading-none"
       >
         ⋯
       </button>

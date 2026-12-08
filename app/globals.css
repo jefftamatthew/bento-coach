@@ -1,19 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f7f3ec;
-  --card: #ffffff;
-  --ink: #1f2a24;
-  --muted: #5d6762;
-  --line: #e6dfd3;
-  --accent: #2f7d4f;
-  --accent-ink: #266a42;
-  --accent-hover: #24633e;
-  --on-accent: #ffffff;
-  --accent-soft: #e3f1e8;
-  --warn: #d9692b;
-  --warn-ink: #a8481a;
-  --warn-soft: #fbe9de;
+  --bg: #efebe5;
+  --card: #fdfbf8;
+  --ink: #232120;
+  --muted: #6b625b;
+  --line: #e5ded5;
+  --accent: #f2925f;
+  --accent-ink: #a84a1a;
+  --accent-hover: #ec7d43;
+  --on-accent: #2a1a10;
+  --accent-soft: #fbe6d8;
+  --warn: #a8481a;
+  --warn-ink: #963f15;
+  --warn-soft: #f8e1d2;
+  --nav: #262422;
+  --on-nav: #f5f1ec;
+  --nav-muted: #a9a29b;
+  --tile-empty: #e3ddd4;
   --protein: #c2452d;
   --carbs: #d9a32b;
   --fat: #4a7bb7;
@@ -24,19 +28,23 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141816;
-    --card: #1d2320;
-    --ink: #edf0ee;
-    --muted: #9aa49f;
-    --line: #2d3531;
-    --accent: #5cbf85;
-    --accent-ink: #5cbf85;
-    --accent-hover: #7dd3a0;
-    --on-accent: #0f1a14;
-    --accent-soft: #1f3529;
-    --warn: #f08a4f;
-    --warn-ink: #f08a4f;
+    --bg: #171513;
+    --card: #211e1b;
+    --ink: #f1ece6;
+    --muted: #a9a29b;
+    --line: #34302c;
+    --accent: #f39a66;
+    --accent-ink: #f39a66;
+    --accent-hover: #f6b089;
+    --on-accent: #2a1a10;
+    --accent-soft: #3a2619;
+    --warn: #d9692b;
+    --warn-ink: #f0a374;
     --warn-soft: #3a2619;
+    --nav: #3b3631;
+    --on-nav: #f5f1ec;
+    --nav-muted: #a9a29b;
+    --tile-empty: #34302c;
     --protein: #e06a52;
     --carbs: #e8bd55;
     --fat: #78a3d9;
@@ -60,10 +68,14 @@
   --color-warn: var(--warn);
   --color-warn-ink: var(--warn-ink);
   --color-warn-soft: var(--warn-soft);
+  --color-nav: var(--nav);
+  --color-on-nav: var(--on-nav);
+  --color-nav-muted: var(--nav-muted);
+  --color-tile-empty: var(--tile-empty);
   --color-protein: var(--protein);
   --color-carbs: var(--carbs);
   --color-fat: var(--fat);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-dm-sans);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -88,12 +100,12 @@ body {
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-ink);
     outline-offset: 2px;
   }
 }
 
-/* Filled green action: Scan, Save, Try again. */
+/* Filled orange action: Scan, Save, Try again. */
 @utility btn-primary {
   background: var(--accent);
   color: var(--on-accent);

@@ -2,6 +2,18 @@ import type { Goal, GoalPreset, Meal } from "./schema";
 
 const MEALS_KEY = "bento-coach:meals";
 const GOAL_KEY = "bento-coach:goal";
+const ENGINE_KEY = "bento-coach:engine";
+
+/** Which recognizer the scan page uses: Claude via the API route, or the locally trained model. */
+export type Engine = "claude" | "local";
+
+export function getEngine(): Engine {
+  return read<Engine>(ENGINE_KEY, "claude") === "local" ? "local" : "claude";
+}
+
+export function setEngine(engine: Engine) {
+  write(ENGINE_KEY, engine);
+}
 
 export const GOAL_PRESETS: Record<GoalPreset, Goal & { label: string }> = {
   lose: { preset: "lose", label: "Lose weight", kcal: 1700, protein_g: 110, carbs_g: 180, fat_g: 55 },
@@ -106,4 +118,15 @@ export function getGoal(): Goal {
 
 export function setGoal(goal: Goal) {
   write(GOAL_KEY, goal);
+}
+
+const ONBOARDED_KEY = "bento-coach:onboarded";
+
+/** True once the welcome slides have been finished or skipped. */
+export function hasOnboarded(): boolean {
+  return read<boolean>(ONBOARDED_KEY, false);
+}
+
+export function setOnboarded() {
+  write(ONBOARDED_KEY, true);
 }

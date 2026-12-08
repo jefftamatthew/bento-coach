@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local Claude Code preview config
 .claude/
+
+# copied from node_modules by scripts/copy-ort.mjs
+/public/ort/

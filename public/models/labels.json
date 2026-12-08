@@ -1,0 +1,167 @@
+{
+  "model": "efficientnet_b2",
+  "input_size": 260,
+  "resize": 297,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "labels": [
+    "beef_noodle_soup",
+    "crullers",
+    "dumplings",
+    "fish_ball_soup",
+    "fried_chicken",
+    "fried_egg",
+    "fried_noodles",
+    "fried_rice",
+    "glutinous_oil_rice",
+    "hot_sour_soup",
+    "kung_pao_chicken",
+    "minced_pork_rice",
+    "other",
+    "oyster_omelette",
+    "pork_cutlet",
+    "roast_duck_rice",
+    "steamed_bun",
+    "stinky_tofu",
+    "stir_fried_greens",
+    "three_cup_chicken",
+    "turnip_cake",
+    "white_rice",
+    "wonton_soup",
+    "xiao_long_bao",
+    "zha_jiang_mian"
+  ],
+  "other_label": "other",
+  "test_accuracy": 0.8336,
+  "test_top3_accuracy": 0.9597,
+  "test_images": 571,
+  "train_images": 4675,
+  "per_class_accuracy": {
+    "beef_noodle_soup": 0.88,
+    "crullers": 0.909,
+    "dumplings": 0.941,
+    "fish_ball_soup": 0.727,
+    "fried_chicken": 1.0,
+    "fried_egg": 1.0,
+    "fried_noodles": 0.875,
+    "fried_rice": 1.0,
+    "glutinous_oil_rice": 0.727,
+    "hot_sour_soup": 1.0,
+    "kung_pao_chicken": 0.909,
+    "minced_pork_rice": 1.0,
+    "other": 0.612,
+    "oyster_omelette": 1.0,
+    "pork_cutlet": 1.0,
+    "roast_duck_rice": 0.818,
+    "steamed_bun": 1.0,
+    "stinky_tofu": 0.9,
+    "stir_fried_greens": 0.909,
+    "three_cup_chicken": 1.0,
+    "turnip_cake": 0.8,
+    "white_rice": 0.952,
+    "wonton_soup": 0.636,
+    "xiao_long_bao": 0.909,
+    "zha_jiang_mian": 1.0
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 3.09745202329707,
+      "val_acc": 0.5061295971978984,
+      "val_top3": 0.6637478108581436
+    },
+    {
+      "epoch": 2,
+      "loss": 1.6565240579492906,
+      "val_acc": 0.6462346760070052,
+      "val_top3": 0.819614711033275
+    },
+    {
+      "epoch": 3,
+      "loss": 1.3271800642472538,
+      "val_acc": 0.6742556917688266,
+      "val_top3": 0.8598949211908932
+    },
+    {
+      "epoch": 4,
+      "loss": 1.3321586598941986,
+      "val_acc": 0.649737302977233,
+      "val_top3": 0.8318739054290718
+    },
+    {
+      "epoch": 5,
+      "loss": 1.26211454855567,
+      "val_acc": 0.6865148861646234,
+      "val_top3": 0.8949211908931699
+    },
+    {
+      "epoch": 6,
+      "loss": 1.1626738270336294,
+      "val_acc": 0.723292469352014,
+      "val_top3": 0.9054290718038529
+    },
+    {
+      "epoch": 7,
+      "loss": 1.113632703821927,
+      "val_acc": 0.7688266199649737,
+      "val_top3": 0.9387040280210157
+    },
+    {
+      "epoch": 8,
+      "loss": 1.0550589537238055,
+      "val_acc": 0.7653239929947461,
+      "val_top3": 0.9404553415061296
+    },
+    {
+      "epoch": 9,
+      "loss": 1.0046382691388462,
+      "val_acc": 0.7950963222416813,
+      "val_top3": 0.9387040280210157
+    },
+    {
+      "epoch": 10,
+      "loss": 0.9860637493949523,
+      "val_acc": 0.8178633975481612,
+      "val_top3": 0.9667250437828371
+    },
+    {
+      "epoch": 11,
+      "loss": 0.9551814615280233,
+      "val_acc": 0.840630472854641,
+      "val_top3": 0.957968476357268
+    },
+    {
+      "epoch": 12,
+      "loss": 0.9408601465072224,
+      "val_acc": 0.8353765323992994,
+      "val_top3": 0.957968476357268
+    },
+    {
+      "epoch": 13,
+      "loss": 0.9322265956491073,
+      "val_acc": 0.8423817863397548,
+      "val_top3": 0.9649737302977233
+    },
+    {
+      "epoch": 14,
+      "loss": 0.9282154936203982,
+      "val_acc": 0.8336252189141856,
+      "val_top3": 0.9667250437828371
+    },
+    {
+      "epoch": 15,
+      "loss": 0.9261678492194191,
+      "val_acc": 0.8283712784588442,
+      "val_top3": 0.9649737302977233
+    }
+  ],
+  "trained_at": "2026-11-28"
+}
