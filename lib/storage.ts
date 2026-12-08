@@ -119,3 +119,14 @@ export function getGoal(): Goal {
 export function setGoal(goal: Goal) {
   write(GOAL_KEY, goal);
 }
+
+const ONBOARDED_KEY = "bento-coach:onboarded";
+
+/** True once the welcome slides have been finished or skipped. */
+export function hasOnboarded(): boolean {
+  return read<boolean>(ONBOARDED_KEY, false);
+}
+
+export function setOnboarded() {
+  write(ONBOARDED_KEY, true);
+}

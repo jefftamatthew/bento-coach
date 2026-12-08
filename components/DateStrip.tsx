@@ -44,8 +44,8 @@ export function DateStrip({
                 onClick={() => onSelect(day)}
                 aria-pressed={active}
                 aria-label={`${isToday ? "Today, " : ""}${label}${hasMeals ? ", has meals" : ""}`}
-                className={`flex h-[4.5rem] w-14 flex-col items-center justify-center rounded-2xl border transition-transform active:scale-[0.98] ${
-                  active ? "border-accent bg-accent text-on-accent" : "border-line bg-card hover:border-accent"
+                className={`flex h-[4.75rem] w-12 flex-col items-center justify-center rounded-full border transition-transform active:scale-[0.98] ${
+                  active ? "border-nav bg-nav text-on-nav" : "border-transparent bg-card hover:border-line"
                 }`}
               >
                 <span className={`text-xs ${active ? "" : "text-muted"}`}>
@@ -55,7 +55,7 @@ export function DateStrip({
                 <span
                   aria-hidden
                   className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
-                    hasMeals ? (active ? "bg-on-accent" : "bg-accent") : "bg-transparent"
+                    hasMeals ? "bg-accent" : "bg-transparent"
                   }`}
                 />
               </button>
