@@ -58,3 +58,17 @@ test("results are finite, non-negative and keep the preset", () => {
     }
   }
 });
+
+test("kcal never drops below the male floor", () => {
+  // resting 942.5, x1.2 = 1131, -500 = 631 -> floor 1500
+  assert.deepEqual(
+    computeTargets({ goal: "lose", sex: "male", age: 80, height_cm: 150, weight_kg: 40, activity: "sedentary" }),
+    { preset: "lose", kcal: 1500, protein_g: 80, fat_g: 42, carbs_g: 201 },
+  );
+});
+
+test("light and active use their own activity factors", () => {
+  // resting 1805: x1.375 = 2481.9 -> 2480, x1.725 = 3113.6 -> 3110
+  assert.equal(computeTargets({ ...male, activity: "light" }).kcal, 2480);
+  assert.equal(computeTargets({ ...male, activity: "active" }).kcal, 3110);
+});

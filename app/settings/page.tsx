@@ -1,6 +1,8 @@
 "use client";
 
+import { formatKcal } from "@/lib/format";
 import { ACTIVITY_LABEL, GOAL_LABEL, SEX_LABEL } from "@/lib/profileLabels";
+import { computeTargets } from "@/lib/targets";
 import { clearDay, getGoal, getMeals, getProfile, todayKey } from "@/lib/storage";
 import { useHydrated } from "@/lib/useHydrated";
 import Link from "next/link";
@@ -13,6 +15,7 @@ export default function SettingsPage() {
 
   const profile = hydrated ? getProfile() : null;
   const goal = hydrated ? getGoal() : null;
+  const targets = profile ? computeTargets(profile) : null;
   const hasMealsToday = hydrated && getMeals(todayKey()).length > 0;
 
   return (
@@ -50,14 +53,18 @@ export default function SettingsPage() {
         </section>
       )}
 
-      {profile && goal && (
+      {hydrated && !profile && goal && (
+        <p className="-mt-3 px-1 text-sm text-muted tabular-nums">Current target: {formatKcal(goal.kcal)} kcal a day</p>
+      )}
+
+      {targets && (
         <section className="rounded-3xl bg-card p-5">
           <h2 className="text-lg font-semibold">Daily targets</h2>
           <p className="mt-2 text-4xl font-bold tabular-nums">
-            {Math.round(goal.kcal)} <span className="text-lg font-semibold text-muted">kcal</span>
+            {formatKcal(targets.kcal)} <span className="text-lg font-semibold text-muted">kcal</span>
           </p>
           <p className="mt-2 text-sm text-muted tabular-nums">
-            {Math.round(goal.protein_g)}g protein · {Math.round(goal.carbs_g)}g carbs · {Math.round(goal.fat_g)}g fat
+            {targets.protein_g}g protein · {targets.carbs_g}g carbs · {targets.fat_g}g fat
           </p>
         </section>
       )}

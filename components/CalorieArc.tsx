@@ -1,3 +1,4 @@
+import { formatKcal } from "@/lib/format";
 import type { Macros } from "@/lib/schema";
 
 const TILES = 11;
@@ -55,13 +56,13 @@ export function CalorieArc({
             {dateLabel}
           </span>
           <span className="mt-1 text-4xl font-bold tabular-nums">
-            {loading ? "–" : Math.round(eaten.kcal)} <span className="text-2xl">kcal</span>
+            {loading ? "–" : formatKcal(eaten.kcal)} <span className="text-2xl">kcal</span>
           </span>
           <span className="mt-1 text-sm font-medium text-accent-ink tabular-nums">
-            Goal {goal.kcal} kcal
+            Goal {formatKcal(goal.kcal)} kcal
           </span>
           <span className="text-xs text-muted tabular-nums">
-            {loading ? " " : over ? `${Math.abs(left)} kcal over` : `${left} kcal left`}
+            {loading ? " " : over ? `${formatKcal(Math.abs(left))} kcal over` : `${formatKcal(left)} kcal left`}
           </span>
         </div>
       </div>

@@ -53,6 +53,7 @@ export function RulerPicker({
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const big = step * 10;
     const delta: Record<string, number> = {
       ArrowLeft: -step,
@@ -71,9 +72,29 @@ export function RulerPicker({
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <span className="text-5xl font-bold tabular-nums" aria-hidden>
-        {fmt(value)}
-      </span>
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={() => commit(value - step)}
+          disabled={value <= min}
+          aria-label={`Decrease ${label.toLowerCase()}`}
+          className="btn-secondary flex h-11 w-11 items-center justify-center rounded-full border-transparent text-2xl leading-none disabled:opacity-40"
+        >
+          <span aria-hidden>−</span>
+        </button>
+        <span className="min-w-[4.5ch] text-center text-5xl font-bold tabular-nums" aria-hidden>
+          {fmt(value)}
+        </span>
+        <button
+          type="button"
+          onClick={() => commit(value + step)}
+          disabled={value >= max}
+          aria-label={`Increase ${label.toLowerCase()}`}
+          className="btn-secondary flex h-11 w-11 items-center justify-center rounded-full border-transparent text-2xl leading-none disabled:opacity-40"
+        >
+          <span aria-hidden>+</span>
+        </button>
+      </div>
 
       <div
         role="slider"
@@ -85,6 +106,7 @@ export function RulerPicker({
         aria-valuetext={`${fmt(value)} ${unit}`}
         onKeyDown={onKeyDown}
         onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, start: value };
           setDragging(true);

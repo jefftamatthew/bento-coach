@@ -28,7 +28,7 @@ export function buildUserText(req: AnalyzeRequest): string {
     fat_g: req.goal.fat_g - req.eatenToday.fat_g,
   };
   const meals = req.mealsToday.length ? req.mealsToday.join(", ") : "nothing yet";
-  const goalLine = req.goalType ? `${GOAL_LINE[req.goalType]}\n` : "";
+  const goalLine = req.goalType && Object.hasOwn(GOAL_LINE, req.goalType) ? `${GOAL_LINE[req.goalType]}\n` : "";
   return `Analyze this meal and coach me.
 
 ${goalLine}Daily goal: ${r(req.goal.kcal)} kcal, ${r(req.goal.protein_g)}g protein, ${r(req.goal.carbs_g)}g carbs, ${r(req.goal.fat_g)}g fat.

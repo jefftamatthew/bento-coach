@@ -1,4 +1,5 @@
 import type { GoalPreset, Profile } from "@/lib/schema";
+import { formatKcal } from "@/lib/format";
 import { computeTargets, dailyKcal, GOAL_ADJUST } from "@/lib/targets";
 
 const GOAL_SENTENCE: Record<GoalPreset, string> = {
@@ -13,8 +14,6 @@ const MACROS = [
   { key: "fat_g", label: "Fat", ink: "var(--fat-ink)" },
 ] as const;
 
-const fmt = (n: number) => n.toLocaleString("en-US");
-
 /** The result screen body: daily kcal, the three macro targets and how they were worked out. */
 export function ProfileResult({ profile }: { profile: Profile }) {
   const targets = computeTargets(profile);
@@ -24,7 +23,7 @@ export function ProfileResult({ profile }: { profile: Profile }) {
   return (
     <div className="flex flex-col items-center text-center">
       <p className="mt-6 leading-none">
-        <span className="block text-6xl font-bold tabular-nums">{fmt(targets.kcal)}</span>
+        <span className="block text-6xl font-bold tabular-nums">{formatKcal(targets.kcal)}</span>
         <span className="mt-2 block text-muted">kcal a day</span>
       </p>
 
@@ -40,9 +39,9 @@ export function ProfileResult({ profile }: { profile: Profile }) {
       </dl>
 
       <p className="mt-8 max-w-xs text-pretty">
-        You burn about {fmt(daily)} kcal a day.{" "}
+        You burn about {formatKcal(daily)} kcal a day.{" "}
         {raisedToFloor
-          ? `We don't suggest going below ${fmt(targets.kcal)} kcal, so your target stays there.`
+          ? `We don't suggest going below ${formatKcal(targets.kcal)} kcal, so your target stays there.`
           : GOAL_SENTENCE[profile.goal]}
       </p>
       <p className="mt-3 max-w-xs text-sm text-muted text-pretty">

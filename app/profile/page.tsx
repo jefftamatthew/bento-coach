@@ -96,6 +96,15 @@ const STEPS: Step[] = [
 const RULER_DEFAULTS = { age: 20, height_cm: 165, weight_kg: 60 };
 const RESULT = STEPS.length;
 
+/** `?step=` is 1-6 for the questions, 7 or "result" for the result screen. Anything else is step 1. */
+function parseStep(raw: string | null): number {
+  if (raw === "result") return RESULT;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= RESULT + 1 ? n - 1 : 0;
+}
+
+const stepUrl = (i: number, edit: boolean) => `/profile?${edit ? "edit=1&" : ""}step=${i + 1}`;
+
 export default function ProfilePage() {
   return (
     <Suspense fallback={<div className="fixed inset-0 z-40 bg-bg" />}>
@@ -107,15 +116,29 @@ export default function ProfilePage() {
 /** Waits for hydration so the stepper can seed its answers from localStorage. */
 function ProfileGate() {
   const hydrated = useHydrated();
-  const edit = useSearchParams().get("edit") === "1";
+  const params = useSearchParams();
+  const edit = params.get("edit") === "1";
   if (!hydrated) return <div className="fixed inset-0 z-40 bg-bg" />;
-  return <Stepper edit={edit} />;
+  return <Stepper edit={edit} requested={parseStep(params.get("step"))} />;
 }
 
-function Stepper({ edit }: { edit: boolean }) {
+function Stepper({ edit, requested }: { edit: boolean; requested: number }) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Partial<Profile>>(() => ({ ...RULER_DEFAULTS, ...getProfile() }));
-  const [index, setIndex] = useState(0);
+  const pushed = useRef(0); // history entries this flow added, so Back never leaves it by accident
+
+  // A question can't be reached by URL while an earlier card question is unanswered.
+  const firstOpen = STEPS.findIndex((s) => answers[s.field] === undefined);
+  const index = Math.min(requested, firstOpen === -1 ? RESULT : firstOpen);
+  const canonical = stepUrl(index, edit);
+  useEffect(() => {
+    if (index !== requested) router.replace(canonical);
+  }, [index, requested, router, canonical]);
+
+  const goTo = (i: number) => {
+    pushed.current += 1;
+    router.push(stepUrl(i, edit));
+  };
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
@@ -135,8 +158,12 @@ function Stepper({ edit }: { edit: boolean }) {
   const leave = (path: string) => router.replace(path);
 
   const back = () => {
-    if (index > 0) setIndex(index - 1);
-    else if (edit) {
+    if (index > 0) {
+      if (pushed.current > 0) {
+        pushed.current -= 1;
+        router.back();
+      } else router.replace(stepUrl(index - 1, edit));
+    } else if (edit) {
       if (window.history.length > 1) router.back();
       else router.replace("/settings");
     }
@@ -189,13 +216,13 @@ function Stepper({ edit }: { edit: boolean }) {
         </div>
 
         <div className="mt-8 flex min-h-0 flex-1 flex-col overflow-y-auto px-6">
-          <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold leading-tight tracking-tight text-balance outline-none">
+          <h1 id="step-question" ref={heading} tabIndex={-1} className="text-3xl font-bold leading-tight tracking-tight text-balance outline-none">
             {step ? step.question : "Your daily targets"}
           </h1>
           {step && <p className="mt-2 text-muted text-pretty">{step.why}</p>}
 
           {step?.kind === "cards" && (
-            <div className="mt-8 space-y-3 pb-2">
+            <div role="radiogroup" aria-labelledby="step-question" className="mt-8 space-y-3 pb-2">
               {step.options.map((o) => (
                 <OptionCard
                   key={o.value}
@@ -240,7 +267,7 @@ function Stepper({ edit }: { edit: boolean }) {
           <button
             type="button"
             disabled={!answered}
-            onClick={() => (onResult ? save() : setIndex(index + 1))}
+            onClick={() => (onResult ? save() : goTo(index + 1))}
             className="min-h-14 flex-1 rounded-full bg-nav text-lg font-semibold text-on-nav transition-transform active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100"
           >
             {onResult ? (edit ? "Save" : "Start tracking") : "Next"}
@@ -256,7 +283,8 @@ function OptionCard({ option, selected, onSelect }: { option: Option; selected: 
     <button
       type="button"
       onClick={onSelect}
-      aria-pressed={selected}
+      role="radio"
+      aria-checked={selected}
       className={`block w-full rounded-3xl border-2 bg-card p-4 text-left transition-transform active:scale-[0.98] motion-reduce:transition-none ${
         selected ? "border-accent" : "border-transparent hover:border-line"
       }`}
