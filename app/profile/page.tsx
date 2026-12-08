@@ -125,7 +125,7 @@ function ProfileGate() {
 function Stepper({ edit, requested }: { edit: boolean; requested: number }) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Partial<Profile>>(() => ({ ...RULER_DEFAULTS, ...getProfile() }));
-  const pushed = useRef(0); // history entries this flow added, so Back never leaves it by accident
+  const [leaving, setLeaving] = useState(false);
 
   // A question can't be reached by URL while an earlier card question is unanswered.
   const firstOpen = STEPS.findIndex((s) => answers[s.field] === undefined);
@@ -135,10 +135,12 @@ function Stepper({ edit, requested }: { edit: boolean; requested: number }) {
     if (index !== requested) router.replace(canonical);
   }, [index, requested, router, canonical]);
 
-  const goTo = (i: number) => {
-    pushed.current += 1;
-    router.push(stepUrl(i, edit));
-  };
+  // The step shown at the flow's first history entry. Each Next pushes one entry and each
+  // Back (ours or the browser's) pops one, so `index - base` is how many entries the flow added.
+  const [base, setBase] = useState(index);
+  const depth = index - base;
+
+  const goTo = (i: number) => router.push(stepUrl(i, edit));
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
@@ -155,14 +157,24 @@ function Stepper({ edit, requested }: { edit: boolean; requested: number }) {
   const step = onResult ? null : STEPS[index];
   const answered = step ? answers[step.field] !== undefined : true;
 
-  const leave = (path: string) => router.replace(path);
+  /** Rewinds the entries this flow added, then replaces the first one, so Back afterwards skips the questions. */
+  const leave = (path: string) => {
+    if (depth <= 0) {
+      router.replace(path);
+      return;
+    }
+    setLeaving(true);
+    window.addEventListener("popstate", () => setTimeout(() => router.replace(path), 0), { once: true });
+    window.history.go(-depth);
+  };
 
   const back = () => {
     if (index > 0) {
-      if (pushed.current > 0) {
-        pushed.current -= 1;
-        router.back();
-      } else router.replace(stepUrl(index - 1, edit));
+      if (depth > 0) router.back();
+      else {
+        setBase((b) => b - 1); // replace keeps the same history entry
+        router.replace(stepUrl(index - 1, edit));
+      }
     } else if (edit) {
       if (window.history.length > 1) router.back();
       else router.replace("/settings");
@@ -174,6 +186,8 @@ function Stepper({ edit, requested }: { edit: boolean; requested: number }) {
     setProfile(answers as Profile);
     leave(edit ? "/settings" : "/");
   };
+
+  if (leaving) return <div className="fixed inset-0 z-40 bg-bg" />;
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-bg">
