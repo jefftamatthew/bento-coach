@@ -8,7 +8,7 @@ import { CalorieArc } from "@/components/CalorieArc";
 import { MealCard } from "@/components/MealCard";
 import { MEAL_TYPES, MEAL_TYPE_LABEL, mealTypeOf, sumDishes, type MealType } from "@/lib/schema";
 import {
-  GOAL_PRESETS,
+  DEFAULT_GOAL,
   dayToDate,
   daysWithMeals,
   deleteMeal,
@@ -37,7 +37,7 @@ function Shell() {
     <div className="space-y-5">
       <Header title="Today" />
       <div className="h-[4.75rem]" />
-      <CalorieArc eaten={{ kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }} goal={GOAL_PRESETS.maintain} dateLabel=" " loading />
+      <CalorieArc eaten={{ kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }} goal={DEFAULT_GOAL} dateLabel=" " loading />
     </div>
   );
 }

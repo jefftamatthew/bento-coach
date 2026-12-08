@@ -1,8 +1,10 @@
-import type { Goal, GoalPreset, Meal } from "./schema";
+import type { Goal, GoalPreset, Meal, Profile } from "./schema";
+import { computeTargets } from "./targets";
 
 const MEALS_KEY = "bento-coach:meals";
 const GOAL_KEY = "bento-coach:goal";
 const ENGINE_KEY = "bento-coach:engine";
+const PROFILE_KEY = "bento-coach:profile";
 
 /** Which recognizer the scan page uses: Claude via the API route, or the locally trained model. */
 export type Engine = "claude" | "local";
@@ -15,9 +17,12 @@ export function setEngine(engine: Engine) {
   write(ENGINE_KEY, engine);
 }
 
+/** Daily targets used until the user saves a profile. */
+export const DEFAULT_GOAL: Goal = { preset: "maintain", kcal: 2100, protein_g: 90, carbs_g: 260, fat_g: 70 };
+
 export const GOAL_PRESETS: Record<GoalPreset, Goal & { label: string }> = {
   lose: { preset: "lose", label: "Lose weight", kcal: 1700, protein_g: 110, carbs_g: 180, fat_g: 55 },
-  maintain: { preset: "maintain", label: "Maintain", kcal: 2100, protein_g: 90, carbs_g: 260, fat_g: 70 },
+  maintain: { ...DEFAULT_GOAL, label: "Maintain" },
   muscle: { preset: "muscle", label: "Build muscle", kcal: 2500, protein_g: 150, carbs_g: 300, fat_g: 75 },
 };
 
@@ -113,11 +118,39 @@ export function clearDay(day = todayKey()) {
 }
 
 export function getGoal(): Goal {
-  return read<Goal>(GOAL_KEY, GOAL_PRESETS.maintain);
+  return read<Goal>(GOAL_KEY, DEFAULT_GOAL);
 }
 
 export function setGoal(goal: Goal) {
   write(GOAL_KEY, goal);
+}
+
+const GOALS: string[] = ["lose", "maintain", "muscle"];
+const SEXES: string[] = ["female", "male"];
+const ACTIVITIES: string[] = ["sedentary", "light", "moderate", "active"];
+
+/** The saved profile, or null when none is stored or the stored value is unusable. */
+export function getProfile(): Profile | null {
+  const p = read<Partial<Profile> | null>(PROFILE_KEY, null);
+  if (
+    !p ||
+    typeof p !== "object" ||
+    !GOALS.includes(p.goal as string) ||
+    !SEXES.includes(p.sex as string) ||
+    !ACTIVITIES.includes(p.activity as string) ||
+    !Number.isFinite(p.age) ||
+    !Number.isFinite(p.height_cm) ||
+    !Number.isFinite(p.weight_kg)
+  ) {
+    return null;
+  }
+  return p as Profile;
+}
+
+/** Saves the profile and the daily targets computed from it. */
+export function setProfile(profile: Profile) {
+  write(PROFILE_KEY, profile);
+  setGoal(computeTargets(profile));
 }
 
 const ONBOARDED_KEY = "bento-coach:onboarded";
