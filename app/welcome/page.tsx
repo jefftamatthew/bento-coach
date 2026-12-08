@@ -44,7 +44,7 @@ export default function WelcomePage() {
 
   const finish = () => {
     setOnboarded();
-    router.replace("/");
+    router.replace("/profile");
   };
 
   useEffect(() => {
