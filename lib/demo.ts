@@ -4,25 +4,25 @@ import type { Analysis } from "./schema";
 export const DEMO_RESULTS: Analysis[] = [
   {
     is_food: true,
-    meal_name: "Fried chicken leg bento",
+    meal_name: "Fried pork cutlet bento",
     dishes: [
       { name: "White rice", local_name: "白飯", portion: "1 full box portion (~250g)", kcal: 350, protein_g: 6, carbs_g: 78, fat_g: 1, confidence: "high" },
-      { name: "Fried chicken leg", local_name: "炸雞腿", portion: "1 leg with skin (~180g)", kcal: 430, protein_g: 32, carbs_g: 12, fat_g: 28, confidence: "high" },
-      { name: "Stir-fried cabbage", local_name: "炒高麗菜", portion: "1 side (~80g)", kcal: 60, protein_g: 1, carbs_g: 5, fat_g: 4, confidence: "medium" },
-      { name: "Braised tofu", local_name: "滷豆腐", portion: "2 pieces (~70g)", kcal: 90, protein_g: 7, carbs_g: 3, fat_g: 6, confidence: "medium" },
-      { name: "Pickled mustard greens", local_name: "酸菜", portion: "small spoonful (~20g)", kcal: 15, protein_g: 0, carbs_g: 2, fat_g: 1, confidence: "low" },
+      { name: "Fried pork cutlet", local_name: "炸豬排", portion: "1 sesame-crusted cutlet with sauce (~150g)", kcal: 400, protein_g: 28, carbs_g: 18, fat_g: 24, confidence: "high" },
+      { name: "Rolled omelette", local_name: "玉子燒", portion: "3 slices (~100g)", kcal: 150, protein_g: 9, carbs_g: 4, fat_g: 11, confidence: "medium" },
+      { name: "Edamame and cucumber", local_name: "毛豆小黃瓜", portion: "1 side (~80g)", kcal: 70, protein_g: 6, carbs_g: 6, fat_g: 3, confidence: "medium" },
+      { name: "Tomato and pickled ginger", local_name: "番茄醃薑", portion: "1 side (~90g)", kcal: 25, protein_g: 1, carbs_g: 5, fat_g: 0, confidence: "medium" },
     ],
-    verdict: "Solid protein, but the rice and fried skin push it heavy.",
+    verdict: "Good protein, but the rice and fried cutlet push it heavy.",
     suggestions: [
       {
         action: "Ask for half rice (飯少)",
-        reason: "Cuts a lot of carbs and calories while keeping you full with the chicken and tofu.",
+        reason: "Cuts a lot of carbs and calories while the cutlet and egg keep you full.",
         delta: { kcal: -175, protein_g: -3, carbs_g: -39, fat_g: 0 },
       },
       {
-        action: "Peel off most of the fried skin",
-        reason: "Most of the fat is in the batter and skin; the meat keeps the protein.",
-        delta: { kcal: -120, protein_g: -2, carbs_g: -6, fat_g: -11 },
+        action: "Leave some of the fried coating",
+        reason: "Most of the oil sits in the crust; the meat underneath keeps the protein.",
+        delta: { kcal: -100, protein_g: -1, carbs_g: -10, fat_g: -7 },
       },
     ],
   },

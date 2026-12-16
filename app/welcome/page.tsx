@@ -167,13 +167,13 @@ function SwapPreview() {
     <div className="w-full max-w-[20rem] space-y-3">
       <div className="rounded-[2rem] bg-card p-5 shadow-sm">
         <p className="text-sm font-semibold text-accent-ink">Coach</p>
-        <p className="mt-1 text-lg font-semibold leading-snug">Solid protein, but the rice and fried skin push it heavy.</p>
+        <p className="mt-1 text-lg font-semibold leading-snug">Good protein, but the rice and fried cutlet push it heavy.</p>
         <ol className="mt-4 space-y-3">
           <Swap n={1} text="Ask for half rice (飯少)" kcal={-175} />
-          <Swap n={2} text="Peel off most of the fried skin" kcal={-120} />
+          <Swap n={2} text="Leave some of the fried coating" kcal={-100} />
         </ol>
       </div>
-      <p className="text-center text-xs text-muted text-balance">Example from a chicken leg 便當. Estimates, roughly ±20%.</p>
+      <p className="text-center text-xs text-muted text-balance">Example from a pork cutlet 便當. Estimates, roughly ±20%.</p>
     </div>
   );
 }
