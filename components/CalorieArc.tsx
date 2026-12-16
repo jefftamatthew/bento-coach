@@ -14,12 +14,10 @@ const R = 112;
 export function CalorieArc({
   eaten,
   goal,
-  dateLabel,
   loading = false,
 }: {
   eaten: Macros;
   goal: Macros;
-  dateLabel: string;
   loading?: boolean;
 }) {
   const pct = !loading && goal.kcal > 0 ? eaten.kcal / goal.kcal : 0;
@@ -50,19 +48,18 @@ export function CalorieArc({
             );
           })}
         </svg>
-        <div className="absolute inset-x-0 top-[34%] flex flex-col items-center text-center">
+        <div className="absolute inset-x-0 top-[40%] flex flex-col items-center text-center">
           <span className="flex items-center gap-1 text-sm text-muted">
             <FlameIcon />
-            {dateLabel}
+            {over ? "You’re over by" : "You can still eat"}
           </span>
-          <span className="mt-1 text-4xl font-bold tabular-nums">
-            {loading ? "–" : formatKcal(eaten.kcal)} <span className="text-2xl">kcal</span>
+          <span
+            className={`mt-0.5 text-5xl font-extrabold leading-none tracking-tight tabular-nums ${over ? "text-warn-ink" : ""}`}
+          >
+            {loading ? "–" : formatKcal(Math.abs(left))}
           </span>
-          <span className="mt-1 text-sm font-medium text-accent-ink tabular-nums">
-            Goal {formatKcal(goal.kcal)} kcal
-          </span>
-          <span className="text-xs text-muted tabular-nums">
-            {loading ? " " : over ? `${formatKcal(Math.abs(left))} kcal over` : `${formatKcal(left)} kcal left`}
+          <span className="mt-1.5 text-sm font-medium text-accent-ink tabular-nums">
+            kcal · {loading ? "–" : formatKcal(eaten.kcal)} of {formatKcal(goal.kcal)} eaten
           </span>
         </div>
       </div>
