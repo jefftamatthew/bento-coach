@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MEAL_TYPES, type MealType } from "@/lib/schema";
 
-/** The ⋯ menu on a meal: move it to another meal type, or delete it. */
+/** The ⋯ menu on a meal: move it to another meal type, or delete it (no confirm; callers offer Undo). */
 export function MealMenu({
   mealName,
   mealType,
@@ -117,8 +117,7 @@ export function MealMenu({
             role="menuitem"
             onClick={() => {
               setOpen(false);
-              if (confirm(`Delete "${mealName}"? This can't be undone.`)) onDelete();
-              else buttonRef.current?.focus();
+              onDelete();
             }}
             className={`${item} font-medium text-warn-ink hover:bg-warn-soft focus-visible:bg-warn-soft`}
           >

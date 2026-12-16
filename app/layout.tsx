@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { DM_Sans, Geist_Mono } from "next/font/google";
 import { BottomNav } from "@/components/BottomNav";
+import { UndoBar } from "@/components/UndoBar";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <BottomNav />
         </Suspense>
+        <UndoBar />
       </body>
     </html>
   );
