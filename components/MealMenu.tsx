@@ -16,9 +16,21 @@ export function MealMenu({
   onDelete: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  // Opens upward when the menu would otherwise slide under the bottom nav (the last meal on the page).
+  const [up, setUp] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  function toggle() {
+    if (!open) {
+      const button = buttonRef.current!.getBoundingClientRect();
+      const nav = document.querySelector('nav[aria-label="Main"]')?.getBoundingClientRect();
+      const bottomEdge = nav ? nav.top : window.innerHeight;
+      setUp(bottomEdge - button.bottom < MENU_HEIGHT && button.top > MENU_HEIGHT);
+    }
+    setOpen((o) => !o);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -58,7 +70,7 @@ export function MealMenu({
       <button
         ref={buttonRef}
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Options for ${mealName}`}
@@ -72,7 +84,9 @@ export function MealMenu({
           role="menu"
           aria-label={`Options for ${mealName}`}
           onKeyDown={onKeyDown}
-          className="absolute right-0 top-full z-20 mt-2 w-48 rounded-2xl border border-line bg-card p-1 shadow-md"
+          className={`absolute right-0 z-20 w-48 rounded-2xl border border-line bg-card p-1 shadow-md ${
+            up ? "bottom-full mb-2" : "top-full mt-2"
+          }`}
         >
           <p className="px-3 pb-1 pt-2 text-xs text-muted" aria-hidden>
             Move to
@@ -115,3 +129,6 @@ export function MealMenu({
     </div>
   );
 }
+
+/** Height of the open menu (4 meal types + Delete), in px, to decide whether it fits below the button. */
+const MENU_HEIGHT = 280;
