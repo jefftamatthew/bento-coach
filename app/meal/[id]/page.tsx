@@ -8,7 +8,8 @@ import { DishList } from "@/components/DishList";
 import { KcalSummary } from "@/components/KcalSummary";
 import { MealMenu } from "@/components/MealMenu";
 import { MEAL_TYPE_LABEL, mealTypeOf, type Macros } from "@/lib/schema";
-import { dayToDate, deleteMeal, getGoal, getMeal, parseDay, todayKey, updateMeal } from "@/lib/storage";
+import { dayToDate, getGoal, getMeal, parseDay, todayKey, updateMeal } from "@/lib/storage";
+import { deleteWithUndo } from "@/lib/undoDelete";
 import { useHydrated } from "@/lib/useHydrated";
 
 export default function MealPage() {
@@ -72,7 +73,7 @@ function MealDetail() {
             setVersion((v) => v + 1);
           }}
           onDelete={() => {
-            deleteMeal(meal.id, day);
+            deleteWithUndo(meal, day);
             router.replace(backHref);
           }}
         />

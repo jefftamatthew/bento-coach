@@ -11,7 +11,6 @@ import {
   DEFAULT_GOAL,
   dayToDate,
   daysWithMeals,
-  deleteMeal,
   getGoal,
   getMeals,
   getProfile,
@@ -20,6 +19,7 @@ import {
   todayKey,
   updateMeal,
 } from "@/lib/storage";
+import { deleteWithUndo, useMealsVersion } from "@/lib/undoDelete";
 import { useHydrated } from "@/lib/useHydrated";
 
 type Filter = MealType | "all";
@@ -50,6 +50,8 @@ function Daily() {
   const params = useSearchParams();
   const [, setVersion] = useState(0);
   const refresh = () => setVersion((v) => v + 1);
+  // Re-render when a meal is deleted or brought back with Undo.
+  useMealsVersion();
   const firstVisit = hydrated && !hasOnboarded();
 
   useEffect(() => {
@@ -160,10 +162,7 @@ function Daily() {
                   updateMeal(m.id, day, { mealType });
                   refresh();
                 }}
-                onDelete={() => {
-                  deleteMeal(m.id, day);
-                  refresh();
-                }}
+                onDelete={() => deleteWithUndo(m, day)}
               />
             ))}
           </ul>
