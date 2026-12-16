@@ -7,6 +7,7 @@ import { CameraCapture } from "@/components/CameraCapture";
 import { CoachCard } from "@/components/CoachCard";
 import { DishList } from "@/components/DishList";
 import { KcalSummary } from "@/components/KcalSummary";
+import { MenuPicker } from "@/components/MenuPicker";
 import type { Shot } from "@/lib/image";
 import {
   MEAL_TYPES,
@@ -33,8 +34,11 @@ import {
 } from "@/lib/storage";
 import { useHydrated } from "@/lib/useHydrated";
 
-/** `shownKey` is the prediction the result shows: the top one, or an alternative the user picked. */
-type LocalInfo = { predictions: Prediction[]; shownKey: string; testAccuracy?: number };
+/**
+ * `keys` runs parallel to `analysis.dishes`. `keys[0]` is the main dish: the model's top guess, another guess the
+ * user picked, or a food chosen from the menu. Any others were added by hand ("+ Add a dish").
+ */
+type LocalInfo = { predictions: Prediction[]; keys: string[]; testAccuracy?: number };
 
 const TYPICAL_TIME: Record<MealType, [number, number]> = {
   breakfast: [8, 0],
@@ -70,14 +74,36 @@ type State =
 
 /** Result screen for one of My model's guesses (its top one, or one the user picked). */
 function localResult(shot: Shot, guesses: Prediction[], shown: Prediction, testAccuracy?: number): State {
-  const analysis = buildLocalAnalysis(shown, todaysBudget());
+  const analysis = buildLocalAnalysis([shown], todaysBudget());
   return {
     step: "result",
     shot,
     analysis,
     edits: analysis.dishes.map((d) => ({ name: d.name, scale: 1 })),
     mealType: guessMealType(new Date()),
-    local: { predictions: guesses, shownKey: shown.key, testAccuracy },
+    local: { predictions: guesses, keys: [shown.key], testAccuracy },
+  };
+}
+
+type ResultState = Extract<State, { step: "result" }>;
+
+/**
+ * Rebuilds a My-model result for a new set of dishes, so the verdict and tips cover all of them.
+ * `edits` lines up with `keys`; `null` marks a dish that's new and starts at its normal portion.
+ */
+function withLocalDishes(state: ResultState, keys: string[], edits: (DishEdit | null)[]): ResultState {
+  const local = state.local!;
+  // A dish the user chose themselves counts as certain; the model's own guess keeps its confidence.
+  const items = keys.map((key, i) => ({
+    key,
+    prob: i === 0 ? (local.predictions.find((p) => p.key === key)?.prob ?? 1) : 1,
+  }));
+  const analysis = buildLocalAnalysis(items, todaysBudget());
+  return {
+    ...state,
+    analysis,
+    edits: analysis.dishes.map((d, i) => edits[i] ?? { name: d.name, scale: 1 }),
+    local: { ...local, keys },
   };
 }
 
@@ -275,6 +301,9 @@ export function ScanScreen({ claudeAvailable }: { claudeAvailable: boolean }) {
           state={state}
           onAskClaude={claudeAvailable ? () => analyze(state.shot, "claude") : undefined}
           onPick={(p) => setState(localResult(state.shot, state.guesses, p, state.testAccuracy))}
+          onChooseFromMenu={(key) =>
+            setState(localResult(state.shot, state.guesses, { key, prob: 1 }, state.testAccuracy))
+          }
           onRetake={() => setState({ step: "capture" })}
         />
       )}
@@ -321,18 +350,24 @@ function EnginePicker({ engine, onChange }: { engine: Engine; onChange: (e: Engi
   );
 }
 
-/** My model said "other" or wasn't sure: offer Claude AI (when available), or let the user pick one of its guesses. */
+/**
+ * My model said "other" or wasn't sure: offer Claude AI (when available), one of its guesses,
+ * or any food from the menu.
+ */
 function Unsure({
   state,
   onAskClaude,
   onPick,
+  onChooseFromMenu,
   onRetake,
 }: {
   state: Extract<State, { step: "unsure" }>;
   onAskClaude?: () => void;
   onPick: (p: Prediction) => void;
+  onChooseFromMenu: (key: string) => void;
   onRetake: () => void;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const guesses = state.guesses.filter((p) => p.prob >= 0.03).slice(0, 3);
   return (
     <div className="space-y-4 rounded-3xl bg-warn-soft p-5">
@@ -342,10 +377,10 @@ function Unsure({
         </p>
         <p className="mt-1 text-sm text-muted">
           It only knows the Taiwanese dishes it was trained on, one dish per photo.
-          {onAskClaude && " Claude AI can read any meal."}
+          {onAskClaude ? " Claude AI can read any meal." : " You can still choose the dish yourself."}
         </p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {onAskClaude && (
           <button
             type="button"
@@ -357,12 +392,27 @@ function Unsure({
         )}
         <button
           type="button"
-          onClick={onRetake}
+          onClick={() => setMenuOpen(true)}
           className={`${onAskClaude ? "btn-secondary" : "btn-primary"} min-h-11 rounded-full px-4 py-2 text-sm font-semibold`}
+        >
+          Choose from the menu
+        </button>
+        <button
+          type="button"
+          onClick={onRetake}
+          className="btn-secondary min-h-11 rounded-full px-4 py-2 text-sm font-semibold"
         >
           Retake
         </button>
       </div>
+      <MenuPicker
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onPick={(key) => {
+          setMenuOpen(false);
+          onChooseFromMenu(key);
+        }}
+      />
       {guesses.length > 0 && (
         <div>
           <p className="mb-2 text-xs text-muted">
@@ -391,61 +441,76 @@ function Unsure({
   );
 }
 
-/** Says where the result came from and lets the user pick the model's 2nd/3rd guess instead. */
+/**
+ * Says where the main dish came from (the model, one of its other guesses, or the menu)
+ * and lets the user swap it for another guess or any food on the menu.
+ */
 function LocalModelNote({
-  state,
-  setState,
+  local,
+  onReplace,
+  onOpenMenu,
 }: {
-  state: Extract<State, { step: "result" }>;
-  setState: (s: State) => void;
+  local: LocalInfo;
+  onReplace: (key: string) => void;
+  onOpenMenu: () => void;
 }) {
-  const local = state.local!;
   const top = local.predictions[0];
-  const shown = local.predictions.find((p) => p.key === local.shownKey) ?? top;
-  const userPicked = shown.key !== top.key;
-  const alternatives = local.predictions.filter((p) => p.key !== local.shownKey && p.prob >= 0.03).slice(0, 3);
-
-  function pick(p: Prediction) {
-    const analysis = buildLocalAnalysis(p, todaysBudget());
-    setState({
-      ...state,
-      analysis,
-      edits: analysis.dishes.map((d) => ({ name: d.name, scale: 1 })),
-      local: { ...local, shownKey: p.key },
-    });
-  }
+  const mainKey = local.keys[0];
+  const fromModel = local.predictions.find((p) => p.key === mainKey);
+  // Once the user chose from the menu, the model's guesses for this photo are just noise.
+  const alternatives = fromModel
+    ? local.predictions.filter((p) => p.key !== mainKey && p.prob >= 0.03).slice(0, 3)
+    : [];
+  const accuracy = local.testAccuracy !== undefined ? ` · ${Math.round(local.testAccuracy * 100)}% test accuracy` : "";
 
   return (
     <div className="space-y-3 rounded-2xl border border-line px-4 py-3 text-sm">
       <p>
-        <span className="font-semibold">{userPicked ? "You picked this dish" : "Recognized by your model"}</span>{" "}
-        <span className="text-muted tabular-nums">
-          · {userPicked ? `model gave it ${Math.round(shown.prob * 100)}%` : `${Math.round(top.prob * 100)}% sure`}
-          {local.testAccuracy !== undefined && ` · ${Math.round(local.testAccuracy * 100)}% test accuracy`}
-        </span>
+        {!fromModel ? (
+          <span className="font-semibold">You chose this from the menu</span>
+        ) : fromModel.key === top?.key ? (
+          <>
+            <span className="font-semibold">Recognized by your model</span>{" "}
+            <span className="text-muted tabular-nums">
+              · {Math.round(fromModel.prob * 100)}% sure{accuracy}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="font-semibold">You picked this dish</span>{" "}
+            <span className="text-muted tabular-nums">
+              · model gave it {Math.round(fromModel.prob * 100)}%{accuracy}
+            </span>
+          </>
+        )}
       </p>
-      {alternatives.length > 0 && (
-        <div>
-          <p className="mb-2 text-xs text-muted">Not right? It might be:</p>
-          <div className="flex flex-wrap gap-2">
-            {alternatives.map((p) => {
-              const info = foodInfo(p.key);
-              return (
-                <button
-                  key={p.key}
-                  type="button"
-                  onClick={() => pick(p)}
-                  className="btn-secondary min-h-11 rounded-full px-3 text-sm"
-                >
-                  {info.name}
-                  {info.local_name && <span className="ml-1 text-muted">{info.local_name}</span>}
-                  <span className="ml-1 text-xs text-muted tabular-nums">{Math.round(p.prob * 100)}%</span>
-                </button>
-              );
-            })}
-          </div>
+      <div>
+        <p className="mb-2 text-xs text-muted">{alternatives.length > 0 ? "Not right? It might be:" : "Not right?"}</p>
+        <div className="flex flex-wrap gap-2">
+          {alternatives.map((p) => {
+            const info = foodInfo(p.key);
+            return (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => onReplace(p.key)}
+                className="btn-secondary min-h-11 rounded-full px-3 text-sm"
+              >
+                {info.name}
+                {info.local_name && <span className="ml-1 text-muted">{info.local_name}</span>}
+                <span className="ml-1 text-xs text-muted tabular-nums">{Math.round(p.prob * 100)}%</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            className="btn-secondary min-h-11 rounded-full px-3 text-sm font-semibold"
+          >
+            Choose from the menu
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -459,8 +524,10 @@ function Result({
   setState: (s: State) => void;
   onSave: () => void;
 }) {
-  const { analysis, edits } = state;
+  const { analysis, edits, local } = state;
   const retake = () => setState({ step: "capture" });
+  // Which job the menu sheet is open for: swapping the main dish, or adding another one.
+  const [menu, setMenu] = useState<"replace" | "add" | null>(null);
 
   if (!analysis.is_food) {
     return (
@@ -491,16 +558,41 @@ function Result({
 
   const setEdit = (i: number, patch: Partial<DishEdit>) =>
     setState({ ...state, edits: edits.map((e, j) => (j === i ? { ...e, ...patch } : e)) });
-  const removeDish = (i: number) =>
+  const removeDish = (i: number) => {
+    const keys = local?.keys.filter((_, j) => j !== i);
+    // My model's results are rebuilt so the verdict covers what's left; the last dish removed just empties the list.
+    if (local && keys && keys.length > 0) {
+      setState(withLocalDishes(state, keys, edits.filter((_, j) => j !== i)));
+      return;
+    }
     setState({
       ...state,
       analysis: { ...analysis, dishes: analysis.dishes.filter((_, j) => j !== i) },
       edits: edits.filter((_, j) => j !== i),
+      local: local && { ...local, keys: [] },
     });
+  };
+  const replaceMain = (key: string) =>
+    local && setState(withLocalDishes(state, [key, ...local.keys.slice(1)], [null, ...edits.slice(1)]));
+  const addDish = (key: string) => local && setState(withLocalDishes(state, [...local.keys, key], [...edits, null]));
 
   return (
     <div className="space-y-5">
-      {state.local && <LocalModelNote state={state} setState={setState} />}
+      {local && local.keys.length > 0 && (
+        <LocalModelNote local={local} onReplace={replaceMain} onOpenMenu={() => setMenu("replace")} />
+      )}
+      {local && (
+        <MenuPicker
+          open={menu !== null}
+          title={menu === "add" ? "Add a dish" : "Choose from the menu"}
+          onClose={() => setMenu(null)}
+          onPick={(key) => {
+            if (menu === "add" || local.keys.length === 0) addDish(key);
+            else replaceMain(key);
+            setMenu(null);
+          }}
+        />
+      )}
       {state.demo && (
         <p className="rounded-2xl border border-warn bg-warn-soft px-4 py-3 text-sm">
           <span className="font-semibold text-warn-ink">Demo result.</span> No API key is set, so this is a sample meal,
@@ -538,6 +630,16 @@ function Result({
           />
         ) : (
           <p className="text-sm text-muted">All items removed.</p>
+        )}
+        {local && (
+          <button
+            type="button"
+            onClick={() => setMenu("add")}
+            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-tile-empty text-sm font-semibold transition-transform hover:border-accent active:scale-[0.98]"
+          >
+            <span aria-hidden className="text-xl font-normal leading-none">+</span>
+            Add a dish
+          </button>
         )}
       </div>
 
