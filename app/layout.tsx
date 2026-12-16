@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { DM_Sans, Geist_Mono } from "next/font/google";
 import { BottomNav } from "@/components/BottomNav";
 import "./globals.css";
@@ -29,7 +30,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${dmSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         <main className="mx-auto w-full max-w-md px-4 pb-32 pt-6">{children}</main>
-        <BottomNav />
+        {/* BottomNav reads the URL; Suspense keeps pages with a dynamic id (/meal/[id]) prerenderable. */}
+        <Suspense fallback={null}>
+          <BottomNav />
+        </Suspense>
       </body>
     </html>
   );
