@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { AnalysisSchema, type AnalyzeRequest } from "@/lib/schema";
 import { SYSTEM_PROMPT, buildUserText } from "@/lib/prompt";
 import { randomDemoResult } from "@/lib/demo";
+import { claudeAvailable } from "@/lib/claudeAvailable";
 
 export const maxDuration = 60;
 
@@ -26,8 +27,13 @@ export async function POST(request: Request) {
     return fail(413, "Photo is too large. Try again with a smaller image.");
   }
 
-  // Demo mode: no key configured (or DEMO_MODE=1) → return a sample result so the flow can be tried.
-  if (process.env.DEMO_MODE === "1" || !process.env.ANTHROPIC_API_KEY) {
+  // No key and no DEMO_MODE: the scan screen hides Claude AI, so refuse direct calls too.
+  if (!claudeAvailable(process.env)) {
+    return fail(404, "Claude AI isn't set up on this site.");
+  }
+
+  // Demo mode (DEMO_MODE=1): return a sample result so the flow can be tried without a key.
+  if (process.env.DEMO_MODE === "1") {
     await new Promise((r) => setTimeout(r, 1500));
     return Response.json({ ...randomDemoResult(), demo: true });
   }
