@@ -55,8 +55,8 @@ export function MealCard({
           </div>
         </Link>
         <p className="shrink-0 text-right leading-tight">
-          <span className="block text-2xl font-bold tabular-nums">
-            {Math.round(meal.totals.kcal)} <span className="text-base">kcal</span>
+          <span className="block text-base font-semibold tabular-nums">
+            {Math.round(meal.totals.kcal)} <span className="text-sm font-normal text-muted">kcal</span>
           </span>
           <span className="text-xs font-medium text-accent-ink tabular-nums">{pctOfGoal}% of goal</span>
         </p>

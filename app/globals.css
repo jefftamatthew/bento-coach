@@ -24,6 +24,10 @@
   --protein-ink: #c2452d;
   --carbs-ink: #8a6414;
   --fat-ink: #3f6ea8;
+  /* Dark top block on the homepage. */
+  --hero-bg: #262422;
+  --hero-card: #34302c;
+  --hero-tile: #3b3631;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -51,7 +55,33 @@
     --protein-ink: #e06a52;
     --carbs-ink: #e8bd55;
     --fat-ink: #78a3d9;
+    /* A step lighter than the page so the block still reads as its own area. */
+    --hero-bg: #2a2622;
+    --hero-card: #3a3430;
+    --hero-tile: #453e38;
   }
+}
+
+/*
+ * Dark top block: re-points the color tokens to their on-dark values, so the
+ * fan, date strip and macro bars inside it need no special props.
+ */
+.hero {
+  --card: var(--hero-card);
+  --ink: #f5f1ec;
+  --muted: #b3aca5;
+  --line: #4a433d;
+  --tile-empty: var(--hero-tile);
+  --accent-ink: #f39a66;
+  --warn: #d9692b;
+  --warn-ink: #f0a374;
+  --nav: var(--accent);
+  --on-nav: #2a1a10;
+  --protein: #e06a52;
+  --carbs: #e8bd55;
+  --fat: #78a3d9;
+  background: var(--hero-bg);
+  color: var(--ink);
 }
 
 @theme inline {

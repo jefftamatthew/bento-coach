@@ -20,7 +20,7 @@ const SLIDES = [
     body: "Every meal fills in today's tiles, so you know what's left before dinner.",
     visual: (
       <div className="w-full max-w-[20rem]">
-        <CalorieArc eaten={SAMPLE_DAY} goal={SAMPLE_GOAL} dateLabel="Example day" />
+        <CalorieArc eaten={SAMPLE_DAY} goal={SAMPLE_GOAL} />
       </div>
     ),
   },

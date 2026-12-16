@@ -6,7 +6,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { DateStrip } from "@/components/DateStrip";
 import { CalorieArc } from "@/components/CalorieArc";
 import { MealCard } from "@/components/MealCard";
-import { MEAL_TYPES, MEAL_TYPE_LABEL, mealTypeOf, sumDishes, type MealType } from "@/lib/schema";
+import { formatKcal } from "@/lib/format";
+import { MEAL_TYPES, MEAL_TYPE_LABEL, mealTypeOf, sumDishes } from "@/lib/schema";
 import {
   DEFAULT_GOAL,
   dayToDate,
@@ -22,8 +23,6 @@ import {
 import { deleteWithUndo, useMealsVersion } from "@/lib/undoDelete";
 import { useHydrated } from "@/lib/useHydrated";
 
-type Filter = MealType | "all";
-
 export default function HomePage() {
   return (
     <Suspense fallback={<Shell />}>
@@ -36,9 +35,11 @@ export default function HomePage() {
 function Shell() {
   return (
     <div className="space-y-5">
-      <Header title="Today" />
-      <div className="h-[4.75rem]" />
-      <CalorieArc eaten={{ kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }} goal={DEFAULT_GOAL} dateLabel=" " loading />
+      <Hero>
+        <Header title="Today" />
+        <div className="h-[4.75rem]" />
+        <CalorieArc eaten={{ kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }} goal={DEFAULT_GOAL} loading />
+      </Hero>
     </div>
   );
 }
@@ -62,43 +63,37 @@ function Daily() {
 
   const today = todayKey();
   const day = parseDay(params.get("day")) ?? today;
-  const rawFilter = params.get("meal");
-  const filter: Filter = MEAL_TYPES.some((t) => t.id === rawFilter) ? (rawFilter as MealType) : "all";
   const isToday = day === today;
 
-  const navigate = (next: { day?: string; meal?: Filter }) => {
-    const q = new URLSearchParams();
-    const d = next.day ?? day;
-    const m = next.meal ?? filter;
-    if (d !== today) q.set("day", d);
-    if (m !== "all") q.set("meal", m);
-    const qs = q.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  // Only the day lives in the URL. An old ?meal= filter link is simply ignored.
+  const navigate = (d: string) => {
+    router.replace(d !== today ? `${pathname}?day=${d}` : pathname, { scroll: false });
   };
 
   const meals = getMeals(day).sort((a, b) => a.time.localeCompare(b.time));
   const goal = getGoal();
   const eaten = sumDishes(meals.map((m) => m.totals));
-  const counts = Object.fromEntries(MEAL_TYPES.map((t) => [t.id, 0])) as Record<MealType, number>;
-  for (const m of meals) counts[mealTypeOf(m)]++;
-  const shown = filter === "all" ? meals : meals.filter((m) => mealTypeOf(m) === filter);
+  const groups = MEAL_TYPES.map((t) => ({ type: t.id, meals: meals.filter((m) => mealTypeOf(m) === t.id) })).filter(
+    (g) => g.meals.length > 0,
+  );
 
-  const dayLabel = dayToDate(day).toLocaleDateString("en-US", { day: "numeric", month: "short" });
   const shortDay = dayToDate(day).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
   return (
     <div className="space-y-5">
-      <Header title={isToday ? "Today" : shortDay}>
-        <CalendarPicker day={day} onPick={(d) => navigate({ day: d })} />
-      </Header>
+      <Hero>
+        <Header title={isToday ? "Today" : shortDay}>
+          <CalendarPicker day={day} onPick={navigate} />
+        </Header>
 
-      <DateStrip selected={day} logged={daysWithMeals()} onSelect={(d) => navigate({ day: d })} />
+        <DateStrip selected={day} logged={daysWithMeals()} onSelect={navigate} />
 
-      <CalorieArc eaten={eaten} goal={goal} dateLabel={dayLabel} />
+        <CalorieArc eaten={eaten} goal={goal} />
+      </Hero>
 
       <Link
         href={isToday ? "/scan" : `/scan?day=${day}`}
-        className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-tile-empty font-semibold transition-transform hover:bg-line active:scale-[0.98]"
+        className="btn-primary flex min-h-14 items-center justify-center gap-2 rounded-full font-semibold active:scale-[0.98]"
       >
         <span aria-hidden className="text-2xl font-normal leading-none">+</span>
         {isToday ? "Add a meal" : `Add a meal for ${shortDay}`}
@@ -114,62 +109,49 @@ function Daily() {
       )}
 
       <section>
-        <h2 className="mb-3 pt-1 text-lg font-semibold">{isToday ? "Today's meals" : `Meals on ${shortDay}`}</h2>
+        <h2 className="sr-only">{isToday ? "Today’s meals" : `Meals on ${shortDay}`}</h2>
 
-        <div
-          className="mb-3 flex gap-1 overflow-x-auto rounded-full bg-card p-1 [scrollbar-width:none]"
-          role="group"
-          aria-label="Filter by meal"
-        >
-          {(["all", ...MEAL_TYPES.map((t) => t.id)] as Filter[]).map((f) => {
-            const active = f === filter;
-            const count = f === "all" ? meals.length : counts[f];
-            const name = f === "all" ? "All" : MEAL_TYPE_LABEL[f];
-            return (
-              <button
-                key={f}
-                type="button"
-                onClick={() => navigate({ meal: f })}
-                aria-pressed={active}
-                aria-label={`${name}, ${count} logged`}
-                className={`relative flex min-h-11 flex-auto items-center justify-center whitespace-nowrap rounded-full px-2 text-sm font-medium transition-colors ${
-                  active ? "bg-nav text-on-nav" : count > 0 ? "text-ink hover:bg-accent-soft" : "text-muted hover:text-ink"
-                }`}
-              >
-                {name}
-              </button>
-            );
-          })}
-        </div>
-
-        {shown.length === 0 ? (
+        {groups.length === 0 ? (
           <p className="rounded-[2rem] border-2 border-dashed border-tile-empty p-6 text-center text-sm text-muted">
-            {meals.length === 0
-              ? isToday
-                ? "Nothing logged yet. Snap your breakfast, a 便當, or that bubble tea."
-                : `Nothing logged on ${shortDay}.`
-              : `No ${MEAL_TYPE_LABEL[filter as MealType].toLowerCase()} logged ${isToday ? "today" : `on ${shortDay}`}.`}
+            {isToday ? "Nothing logged yet. Snap your breakfast, a 便當, or that bubble tea." : `Nothing logged on ${shortDay}.`}
           </p>
         ) : (
-          <ul className="space-y-3">
-            {shown.map((m) => (
-              <MealCard
-                key={m.id}
-                meal={m}
-                day={day}
-                goal={goal}
-                onMove={(mealType) => {
-                  updateMeal(m.id, day, { mealType });
-                  refresh();
-                }}
-                onDelete={() => deleteWithUndo(m, day)}
-              />
+          <div className="space-y-5">
+            {groups.map((g) => (
+              <section key={g.type} aria-labelledby={`group-${g.type}`}>
+                <h3
+                  id={`group-${g.type}`}
+                  className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.08em] text-muted tabular-nums"
+                >
+                  {MEAL_TYPE_LABEL[g.type]} · {formatKcal(sumDishes(g.meals.map((m) => m.totals)).kcal)}
+                </h3>
+                <ul className="space-y-3">
+                  {g.meals.map((m) => (
+                    <MealCard
+                      key={m.id}
+                      meal={m}
+                      day={day}
+                      goal={goal}
+                      onMove={(mealType) => {
+                        updateMeal(m.id, day, { mealType });
+                        refresh();
+                      }}
+                      onDelete={() => deleteWithUndo(m, day)}
+                    />
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
       </section>
     </div>
   );
+}
+
+/** Dark block that runs from the top edge of the screen and curves into the page. */
+function Hero({ children }: { children: React.ReactNode }) {
+  return <div className="hero -mx-4 -mt-6 space-y-5 rounded-b-[2rem] px-4 pb-6 pt-6">{children}</div>;
 }
 
 function Header({ title, children }: { title: string; children?: React.ReactNode }) {
