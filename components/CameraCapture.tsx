@@ -18,8 +18,8 @@ export function CameraCapture({ onShot }: { onShot: (shot: Shot) => void }) {
         setStatus("unavailable");
         setMessage(
           window.isSecureContext
-            ? "This browser can't open the camera. Upload a photo instead."
-            : "The camera needs HTTPS. Upload a photo instead, or open the app over https://.",
+            ? "This browser can't open the camera. Choose a photo from your gallery instead."
+            : "The camera needs HTTPS. Choose a photo from your gallery instead, or open the app over https://.",
         );
         return;
       }
@@ -43,10 +43,10 @@ export function CameraCapture({ onShot }: { onShot: (shot: Shot) => void }) {
         const name = err instanceof DOMException ? err.name : "";
         setMessage(
           name === "NotAllowedError"
-            ? "Camera permission was blocked. Allow it in your browser, or upload a photo."
+            ? "Camera permission was blocked. Allow it in your browser, or choose a photo from your gallery."
             : name === "NotFoundError"
-              ? "No camera found. Upload a photo instead."
-              : "Couldn't start the camera. Upload a photo instead.",
+              ? "No camera found. Choose a photo from your gallery instead."
+              : "Couldn't start the camera. Choose a photo from your gallery instead.",
         );
       }
     }
@@ -104,7 +104,7 @@ export function CameraCapture({ onShot }: { onShot: (shot: Shot) => void }) {
           onClick={() => fileRef.current?.click()}
           className="btn-secondary rounded-full px-5 py-3 text-sm font-semibold"
         >
-          Upload photo
+          Choose from gallery
         </button>
         {status === "live" && (
           <button
@@ -118,7 +118,8 @@ export function CameraCapture({ onShot }: { onShot: (shot: Shot) => void }) {
         )}
       </div>
       {status === "live" && message && <p className="text-center text-sm text-warn-ink">{message}</p>}
-      <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
+      {/* No `capture` attribute: on phones it forces the camera and hides the photo gallery. */}
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
     </div>
   );
 }
